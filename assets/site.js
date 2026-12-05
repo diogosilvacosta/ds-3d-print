@@ -228,6 +228,45 @@ document.addEventListener('change', (ev) => {
     }
 });
 
+// ── REELS DO INSTAGRAM ── (lista gerida no painel: admin-site.html)
+function normalizarReel(u) {
+    const m = String(u || '').trim().match(/^https?:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(reel|p)\/([\w-]+)/i);
+    return m ? `https://www.instagram.com/${m[1].toLowerCase()}/${m[2]}/` : null;
+}
+
+async function loadReels() {
+    if (!_supabase) return;
+    let lista = [];
+    try {
+        const { data } = await _supabase.from('config_site').select('ativo, valor').eq('chave', 'reels').maybeSingle();
+        if (data && data.ativo) lista = JSON.parse(data.valor || '[]').map(normalizarReel).filter(Boolean).slice(0, 12);
+    } catch (e) { return; }
+    if (!lista.length) return;
+
+    const row = document.getElementById('reels-row');
+    row.innerHTML = lista.map(u => `
+        <blockquote class="instagram-media" data-instgrm-permalink="${esc(u)}" data-instgrm-version="14">
+            <a class="reel-espera" href="${esc(u)}" target="_blank" rel="noopener"><i class="fab fa-instagram"></i>Ver no Instagram</a>
+        </blockquote>`).join('');
+    document.getElementById('instagram').hidden = false;
+
+    // o script do Instagram (pesado) so carrega quando a secao esta perto do ecra
+    const carregar = () => {
+        if (window.instgrm) { window.instgrm.Embeds.process(); return; }
+        const sc = document.createElement('script');
+        sc.src = 'https://www.instagram.com/embed.js';
+        sc.async = true;
+        sc.onload = () => window.instgrm && window.instgrm.Embeds.process();
+        document.body.appendChild(sc);
+    };
+    if ('IntersectionObserver' in window) {
+        const obs = new IntersectionObserver((e) => {
+            if (e.some(x => x.isIntersecting)) { obs.disconnect(); carregar(); }
+        }, { rootMargin: '600px 0px' });
+        obs.observe(row);
+    } else carregar();
+}
+
 // ── JANELA DE PRODUTO ──
 let produtoAberto = null;
 let focoAntes = null;
@@ -414,7 +453,7 @@ function closeMenu() {
 setTimeout(() => document.getElementById('wa-fab').classList.add('show'), 1800);
 
 // ── ACTIVE NAV ON SCROLL ──
-const sections = ['catalogo', 'orcamento', 'como-funciona', 'materiais', 'faq', 'contacto'];
+const sections = ['catalogo', 'instagram', 'orcamento', 'como-funciona', 'materiais', 'faq', 'contacto'];
 let scrollTick = false;
 window.addEventListener('scroll', () => {
     if (scrollTick) return;
@@ -439,4 +478,5 @@ document.getElementById('sort-select').addEventListener('change', renderPecas);
 // ── INIT ──
 loadBanner();
 loadCatalogo();
+loadReels();
 loadMateriais();

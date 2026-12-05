@@ -143,6 +143,25 @@
                 </div>
             </div>
         </div>
+
+        <div class="admin-card" style="margin-top: 18px;">
+            <div class="card-head">
+                <div>
+                    <h3><i class="fab fa-instagram"></i> Reels no site</h3>
+                    <p class="card-subtitle">Os reels que aparecem na secao "Ve-nos a imprimir" da pagina inicial. Cola um link por linha (no Instagram: ... &gt; Copiar link). Maximo 12; a ordem e a do site.</p>
+                </div>
+            </div>
+            <textarea id="reels-links" rows="6" placeholder="https://www.instagram.com/reel/XXXXXXXXX/"></textarea>
+            <div class="switch-container" style="margin-top: 12px;">
+                <span style="font-size: 0.85rem; font-weight: 800;">Mostrar a secao no site</span>
+                <label class="switch">
+                    <input type="checkbox" id="reels-ativo" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <small id="reels-status" class="status" style="margin-top:10px;"></small>
+            <button onclick="guardarReels()" class="btn-success" style="margin-top: 12px;">Guardar reels</button>
+        </div>
     </div>
 
     <script src="admin-common.js"></script>
@@ -248,7 +267,37 @@
             });
         }
 
-        setupAdminPage(loadSitePage);
+        // ── REELS ──
+        function normalizarReel(u) {
+            const m = String(u || "").trim().match(/^https?:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(reel|p)\/([\w-]+)/i);
+            return m ? `https://www.instagram.com/${m[1].toLowerCase()}/${m[2]}/` : null;
+        }
+
+        async function carregarReels() {
+            const { data } = await adminSupabase.from("config_site").select("ativo, valor").eq("chave", "reels").maybeSingle();
+            let lista = [];
+            try { lista = JSON.parse((data && data.valor) || "[]"); } catch (e) {}
+            document.getElementById("reels-links").value = lista.join("\n");
+            document.getElementById("reels-ativo").checked = data ? !!data.ativo : true;
+        }
+
+        async function guardarReels() {
+            const status = document.getElementById("reels-status");
+            const linhas = document.getElementById("reels-links").value.split(/\s+/).filter(Boolean);
+            const validos = [], invalidos = [];
+            linhas.forEach((l) => { const n = normalizarReel(l); if (n) { if (!validos.includes(n)) validos.push(n); } else invalidos.push(l); });
+            if (invalidos.length) {
+                status.textContent = "Estes links nao sao de reels/posts do Instagram: " + invalidos.join(", ");
+                return;
+            }
+            const { error } = await adminSupabase.from("config_site").upsert(
+                { chave: "reels", ativo: document.getElementById("reels-ativo").checked, valor: JSON.stringify(validos.slice(0, 12)) },
+                { onConflict: "chave" });
+            status.textContent = error ? "Erro ao guardar: " + error.message : `Guardado! ${Math.min(validos.length, 12)} reels no site.`;
+            if (!error) document.getElementById("reels-links").value = validos.slice(0, 12).join("\n");
+        }
+
+        setupAdminPage(async () => { await loadSitePage(); await carregarReels(); });
     </script>
 </body>
 </html>

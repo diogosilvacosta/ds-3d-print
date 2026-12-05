@@ -261,10 +261,11 @@ nav {
     transition: 0.25s; position: relative;
 }
 .card:hover { border-color: rgba(232,53,42,0.5); transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
-.card-img-wrap { position: relative; aspect-ratio: 1; background: #fff; overflow: hidden; }
+.card-img-wrap { position: relative; aspect-ratio: 1; background: #161616; overflow: hidden; }
 .card-carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; height: 100%; }
 .card-carousel::-webkit-scrollbar { display: none; }
-.card-carousel img { min-width: 100%; height: 100%; object-fit: contain; scroll-snap-align: start; }
+.card-carousel img { min-width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; transition: transform 0.5s ease; }
+.card:hover .card-carousel img { transform: scale(1.04); }
 .card-arrows {
     position: absolute; top: 50%; transform: translateY(-50%);
     width: 100%; display: flex; justify-content: space-between; padding: 0 8px;
@@ -526,14 +527,14 @@ footer {
     border: none; background: rgba(0,0,0,0.6); color: #fff; font-size: 1.1rem; cursor: pointer;
 }
 .pm-fechar:hover { background: var(--red); }
-.pm-galeria { background: #fff; display: flex; flex-direction: column; }
+.pm-galeria { background: #0d0d0d; display: flex; flex-direction: column; }
 .pm-foto { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
 .pm-foto img { width: 100%; height: 100%; object-fit: contain; }
-.pm-miniaturas { display: flex; gap: 8px; padding: 10px; overflow-x: auto; background: #f4f4f4; }
+.pm-miniaturas { display: flex; gap: 8px; padding: 10px; overflow-x: auto; background: #141414; }
 .pm-miniaturas:empty { display: none; }
-.pm-miniaturas button { flex-shrink: 0; width: 60px; height: 60px; border-radius: 8px; border: 2px solid transparent; padding: 0; background: #fff; cursor: pointer; overflow: hidden; }
+.pm-miniaturas button { flex-shrink: 0; width: 60px; height: 60px; border-radius: 8px; border: 2px solid transparent; padding: 0; background: #222; cursor: pointer; overflow: hidden; }
 .pm-miniaturas button.ativa { border-color: var(--red); }
-.pm-miniaturas img { width: 100%; height: 100%; object-fit: contain; }
+.pm-miniaturas img { width: 100%; height: 100%; object-fit: cover; }
 .pm-info { padding: 34px 28px; display: flex; flex-direction: column; gap: 14px; }
 .pm-info h3 { font-family: var(--font-display); font-size: 2rem; letter-spacing: 1px; line-height: 1.05; }
 .pm-info .card-price { font-size: 2.2rem; }
@@ -547,3 +548,35 @@ footer {
     .pm-caixa { border-radius: 18px 18px 0 0; max-height: 92vh; }
 }
 body.modal-aberto { overflow: hidden; }
+
+
+/* ─── INSTAGRAM (REELS) ─── */
+#instagram { background: var(--surface); }
+#instagram .inner { max-width: 1200px; margin: 0 auto; padding: 80px 24px; }
+.insta-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.insta-topo .section-header { margin-bottom: 0; }
+.btn-insta {
+    display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: var(--radius);
+    background: linear-gradient(45deg, #f09433, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888);
+    color: #fff; text-decoration: none; font-weight: 700; font-size: 0.85rem; transition: 0.2s;
+}
+.btn-insta:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.reels-row {
+    display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding: 32px 2px 12px; scrollbar-width: thin; scrollbar-color: var(--red) transparent;
+}
+.reels-row > * { flex: 0 0 auto; scroll-snap-align: start; }
+.reels-row .instagram-media,
+.reels-row iframe.instagram-media {
+    min-width: 300px !important; width: 330px !important; max-width: 330px !important;
+    margin: 0 !important; border-radius: 14px !important; border: 1px solid var(--border) !important;
+}
+.reel-espera {
+    width: 330px; height: 560px; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; color: var(--muted); text-decoration: none; font-size: 0.85rem;
+}
+.reel-espera i { font-size: 2.2rem; color: #e1306c; }
+@media (max-width: 500px) {
+    .reels-row .instagram-media, .reels-row iframe.instagram-media, .reel-espera { width: 82vw !important; min-width: 0 !important; max-width: 82vw !important; }
+}
