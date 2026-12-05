@@ -1,74 +1,41 @@
 -- ============================================================
--- DS 3D PRINT - AVISO NO TELEMOVEL (Telegram) A CADA PEDIDO DE ORCAMENTO
--- Gratuito. Correr DEPOIS do 01-supabase-tudo.sql.
+-- DS 3D PRINT - AVISO NO TELEGRAM A CADA PEDIDO DE ORCAMENTO
+-- JA APLICADO no Supabase a 2026-12-05.
 --
--- 1. No Telegram, fala com @BotFather > /newbot > da um nome
---    (ex: DS3D Pedidos). Ele da-te um TOKEN tipo 123456:ABC-xyz...
--- 2. Abre o teu bot novo e carrega em "Start" (envia-lhe qualquer mensagem).
--- 3. Fala com @userinfobot: ele diz-te o teu "Id" (um numero) = CHAT_ID.
--- 4. Substitui COLA_AQUI_O_TOKEN e COLA_AQUI_O_CHAT_ID no fim deste
---    ficheiro e corre tudo no Supabase > SQL Editor.
--- 5. Testa: envia um pedido pelo site. Deve chegar em segundos.
+-- Como funciona:
+--   pedido novo -> trigger -> pg_net chama a Edge Function "avisar-pedido"
+--   -> a funcao envia a mensagem pelo bot @ds3dprint_pedidos_bot.
 --
--- (Para a Jessica tambem receber: cria um grupo no Telegram com os dois
---  e com o bot, e usa o id do grupo como CHAT_ID - comeca por -100...)
+-- O token do bot esta em: Supabase > Edge Functions > Secrets > TELEGRAM_BOT_TOKEN
+-- (para trocar o token: BotFather > /revoke, e colar o novo nesse segredo).
+-- O chat_id e descoberto sozinho e fica em public.config_avisos.
+-- Para mudar quem recebe: apaga a linha telegram_chat_id dessa tabela
+-- e manda uma mensagem ao bot a partir da conta que deve receber.
 -- ============================================================
 
 create extension if not exists pg_net with schema extensions;
+alter table public.pedidos_orcamento add column if not exists notificado_em timestamptz;
 
--- tabela privada para guardar o token (sem policies = invisivel pela API)
-create table if not exists public.segredos (
-    chave text primary key,
-    valor text not null
-);
-alter table public.segredos enable row level security;
+create table if not exists public.config_avisos (chave text primary key, valor text not null);
+alter table public.config_avisos enable row level security;
 
-create or replace function public.avisar_novo_pedido()
-returns trigger
-language plpgsql
-security definer
-set search_path = public, extensions
-as $$
-declare
-    v_token text;
-    v_chat  text;
-    v_msg   text;
+create or replace function privado.avisar_novo_pedido()
+returns trigger language plpgsql security definer set search_path = public, extensions as $$
 begin
-    select valor into v_token from public.segredos where chave = 'telegram_token';
-    select valor into v_chat  from public.segredos where chave = 'telegram_chat_id';
-    if v_token is null or v_chat is null then
-        return new;
-    end if;
-
-    v_msg := '🆕 Novo pedido de orçamento' || chr(10) || chr(10)
-          || '👤 ' || new.nome || chr(10)
-          || '📱 ' || new.contacto || chr(10)
-          || coalesce('✉️ ' || new.email || chr(10), '')
-          || '🧵 ' || coalesce(new.material, '-') || ' · Qtd ' || new.quantidade || chr(10)
-          || case when new.ficheiro_path is not null then '📎 Com ficheiro 3D' || chr(10) else '' end
-          || chr(10) || left(coalesce(new.descricao, ''), 600) || chr(10) || chr(10)
-          || 'Responder: https://wa.me/' || regexp_replace(
-                 case when regexp_replace(new.contacto, '\D', '', 'g') ~ '^9\d{8}$'
-                      then '351' || new.contacto else new.contacto end, '\D', '', 'g');
-
     perform net.http_post(
-        url := 'https://api.telegram.org/bot' || v_token || '/sendMessage',
-        body := jsonb_build_object('chat_id', v_chat, 'text', v_msg, 'disable_web_page_preview', true),
-        headers := '{"Content-Type": "application/json"}'::jsonb
-    );
+        url := 'https://wxwdvixxcrduzneqjfwo.supabase.co/functions/v1/avisar-pedido',
+        body := jsonb_build_object('id', new.id),
+        headers := jsonb_build_object(
+            'Content-Type', 'application/json',
+            -- chave anon (publica, a mesma do site)
+            'Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind4d2R2aXh4Y3JkdXpuZXFqZndvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyMTg0MDEsImV4cCI6MjA4Nzc5NDQwMX0.WKs7b9PMec_AxbU2TThK_TdiyhN8pamiUFN1H2z36aM'),
+        timeout_milliseconds := 20000);
     return new;
 exception when others then
-    -- o aviso nunca pode impedir que o pedido fique guardado
-    return new;
+    return new; -- o aviso nunca impede o pedido de ficar guardado
 end $$;
+revoke all on function privado.avisar_novo_pedido() from public, anon, authenticated;
 
-drop trigger if exists avisar_novo_pedido on public.pedidos_orcamento;
-create trigger avisar_novo_pedido
+create or replace trigger avisar_novo_pedido
     after insert on public.pedidos_orcamento
-    for each row execute function public.avisar_novo_pedido();
-
--- >>> SUBSTITUI AQUI <<<
-insert into public.segredos (chave, valor) values
-    ('telegram_token',   'COLA_AQUI_O_TOKEN'),
-    ('telegram_chat_id', 'COLA_AQUI_O_CHAT_ID')
-on conflict (chave) do update set valor = excluded.valor;
+    for each row execute function privado.avisar_novo_pedido();
