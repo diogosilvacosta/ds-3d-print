@@ -121,6 +121,21 @@
                 <div class="admin-card">
                     <div class="card-head">
                         <div>
+                            <h3><i class="fas fa-lock"></i> Notas internas</h3>
+                            <p class="card-subtitle">So tu ves isto. Nunca aparece no site nem aos clientes. Tudo opcional.</p>
+                        </div>
+                    </div>
+                    <label>Link de onde baixaste o STL</label>
+                    <input type="url" id="nota-link" placeholder="Ex: https://makerworld.com/..." maxlength="1000">
+                    <label>Escala</label>
+                    <input type="text" id="nota-escala" placeholder="Ex: 150% ou 1:10" maxlength="50">
+                    <label>Outras notas</label>
+                    <textarea id="nota-texto" rows="3" placeholder="Ex: imprimir com suportes em arvore, 3 paredes..." maxlength="2000"></textarea>
+                </div>
+
+                <div class="admin-card">
+                    <div class="card-head">
+                        <div>
                             <h3>Boas praticas</h3>
                             <p class="card-subtitle">Uma ajuda rapida para manter o catalogo organizado.</p>
                         </div>
@@ -149,6 +164,38 @@
         let fotosBlobs = [];
         let fotosUrlsExistentes = [];
         let todasAsPecasAdmin = [];
+
+        let notasInternas = {};
+
+        function escHtml(v) {
+            return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        async function carregarNotasInternas() {
+            const { data, error } = await adminSupabase.from("pecas_notas_internas").select("*");
+            notasInternas = {};
+            if (!error) (data || []).forEach((n) => { notasInternas[n.peca_id] = n; });
+        }
+
+        function preencherNotas(pecaId) {
+            const n = notasInternas[pecaId] || {};
+            document.getElementById("nota-link").value = n.link_stl || "";
+            document.getElementById("nota-escala").value = n.escala || "";
+            document.getElementById("nota-texto").value = n.notas || "";
+        }
+
+        async function guardarNotas(pecaId) {
+            const link_stl = document.getElementById("nota-link").value.trim() || null;
+            const escala = document.getElementById("nota-escala").value.trim() || null;
+            const notas = document.getElementById("nota-texto").value.trim() || null;
+            if (!link_stl && !escala && !notas) {
+                if (notasInternas[pecaId]) await adminSupabase.from("pecas_notas_internas").delete().eq("peca_id", pecaId);
+                return null;
+            }
+            const { error } = await adminSupabase.from("pecas_notas_internas")
+                .upsert({ peca_id: pecaId, link_stl, escala, notas, atualizado_em: new Date().toISOString() });
+            return error;
+        }
 
         function safeInline(value) {
             return String(value || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
@@ -305,6 +352,7 @@
                     foto_url: urlsFinais.join(",")
                 };
 
+                let pecaId = editId;
                 if (editId) {
                     const { error: updateError } = await adminSupabase.from("pecas_portfolio").update(dados).eq("id", editId);
                     if (updateError) {
@@ -314,13 +362,19 @@
                         return;
                     }
                 } else {
-                    const { error: insertError } = await adminSupabase.from("pecas_portfolio").insert(dados);
+                    const { data: novo, error: insertError } = await adminSupabase.from("pecas_portfolio").insert(dados).select("id").single();
+                    if (novo) pecaId = novo.id;
                     if (insertError) {
                         alert("Erro ao inserir: " + insertError.message);
                         btn.disabled = false;
                         btn.innerText = "Publicar / Atualizar";
                         return;
                     }
+                }
+
+                if (pecaId) {
+                    const notasError = await guardarNotas(pecaId);
+                    if (notasError) alert("O artigo foi guardado, mas as notas internas nao: " + notasError.message);
                 }
 
                 location.reload();
@@ -338,6 +392,7 @@
             document.getElementById("categoria").value = categoria || "Geral";
             document.getElementById("btn-cancel").classList.remove("hidden");
             fotosUrlsExistentes = urls.split(",").filter(Boolean);
+            preencherNotas(id);
             fotosBlobs = [];
             atualizarGaleria();
             window.scrollTo({ top: 0, behavior: "smooth" });
@@ -361,6 +416,7 @@
                 .order("created_at", { ascending: false });
 
             todasAsPecasAdmin = data || [];
+            await carregarNotasInternas();
             atualizarSelectCategorias();
 
             document.getElementById("lista-pecas").innerHTML = todasAsPecasAdmin.map((peca) => `
@@ -368,7 +424,15 @@
                     <img src="${firstImage(peca.foto_url)}" alt="${peca.nome_peca}">
                     <div>
                         <strong>${peca.nome_peca}</strong>
-                        <div class="item-meta">${formatEuro(peca.preco_sugerido)} | ${peca.categoria || "Geral"}</div>
+                        <div class="item-meta">${formatEuro(peca.preco_sugerido)} | ${peca.categoria || "Geral"}${(() => {
+                            const n = notasInternas[peca.id];
+                            if (!n) return "";
+                            const partes = [];
+                            if (n.escala) partes.push(`<span title="Escala"><i class="fas fa-ruler-combined"></i> ${escHtml(n.escala)}</span>`);
+                            if (n.link_stl && /^https?:\/\//i.test(n.link_stl)) partes.push(`<a href="${escHtml(n.link_stl)}" target="_blank" rel="noopener" title="${escHtml(n.link_stl)}" style="color:var(--gold);"><i class="fas fa-link"></i> STL</a>`);
+                            if (n.notas) partes.push(`<span title="${escHtml(n.notas)}"><i class="fas fa-note-sticky"></i> notas</span>`);
+                            return partes.length ? ` | <i class="fas fa-lock" title="So tu ves"></i> ${partes.join(" · ")}` : "";
+                        })()}</div>
                     </div>
                     <div class="actions">
                         <button class="mini-btn ${peca.destaque ? "btn-destaque-on" : "btn-destaque-off"}" onclick="toggleDestaque('${peca.id}', ${peca.destaque ? "true" : "false"})">${peca.destaque ? "Em destaque" : "Destacar"}</button>
