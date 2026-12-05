@@ -50,12 +50,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="/assets/site.css?v=202612051425">
+    <link rel="stylesheet" href="/assets/site.css?v=202612051431">
 </head>
 <body>
 
 <!-- BANNER PROMOÇÃO -->
-<div id="site-banner"></div>
+<div id="site-banner" class="ticker" role="region" aria-label="Novidades" hidden></div>
 
 <!-- NAVBAR -->
 <nav>
@@ -91,21 +91,31 @@
 </div>
 
 <!-- HERO -->
-<section class="hero">
-    <img src="/assets/logo.webp" width="220" height="205" class="hero-logo" fetchpriority="high" alt="DS 3D PRINT Logo">
-    <span class="hero-eyebrow">🔴 Impressão 3D em Portugal</span>
-    <h1>DS 3D<br><span>PRINT</span></h1>
-    <p class="hero-sub">Transformamos as tuas ideias em peças reais. Impressão 3D personalizada, qualidade garantida, entrega rápida.</p>
-    <div class="hero-btns">
-        <a href="#catalogo" class="btn-primary"><i class="fas fa-th"></i> Ver Catálogo</a>
-        <a href="#orcamento" class="btn-secondary"><i class="fas fa-upload"></i> Pedir Orçamento</a>
+<div class="hero2-fundo">
+<section class="hero2" aria-labelledby="hero-titulo">
+    <div class="hero2-texto">
+        <p class="hero2-local"><i class="fas fa-location-dot"></i> Impressão 3D em Vila Nova de Famalicão</p>
+        <h1 id="hero-titulo" class="hero2-titulo">
+            <span class="linha">Você pensa,</span>
+            <span class="linha">nós fazemos.</span>
+        </h1>
+        <p class="hero2-sub">Peças por medida, brindes para empresas, letreiros e figuras até 1 metro. Feitas nas nossas impressoras e entregues em todo o país.</p>
+        <div class="hero-btns hero2-btns">
+            <a href="#catalogo" class="btn-primary"><i class="fas fa-th"></i> Ver catálogo</a>
+            <a href="#orcamento" class="btn-secondary"><i class="fas fa-upload"></i> Pedir orçamento</a>
+        </div>
+        <dl class="hero2-stats">
+            <div><dt id="stat-pecas">—</dt><dd>peças no catálogo</dd></div>
+            <div><dt>1 m</dt><dd>peças até 1 metro</dd></div>
+            <div><dt>Multicor</dt><dd>várias cores numa peça</dd></div>
+        </dl>
     </div>
-    <div class="hero-stats">
-        <div class="stat"><span class="stat-num" id="stat-pecas">—</span><span class="stat-lbl">Peças no Catálogo</span></div>
-        <div class="stat"><span class="stat-num">1 m</span><span class="stat-lbl">Peças até 1 metro</span></div>
-        <div class="stat"><span class="stat-num">Multicor</span><span class="stat-lbl">Várias cores numa peça</span></div>
+    <div class="hero2-mural" aria-hidden="true">
+        <div class="mural-col"><div class="mural-track" id="mural-a"><div class="mural-vazio"></div><div class="mural-vazio"></div><div class="mural-vazio"></div><div class="mural-vazio"></div></div></div>
+        <div class="mural-col"><div class="mural-track desce" id="mural-b"><div class="mural-vazio"></div><div class="mural-vazio"></div><div class="mural-vazio"></div><div class="mural-vazio"></div></div></div>
     </div>
 </section>
+</div>
 
 <!-- PERSONALIZADOR -->
 <section class="promo-personalizar reveal" aria-label="Personalizador de porta-chaves">
@@ -441,6 +451,6 @@
     <span class="wa-fab-text">Encomendar</span>
 </a>
 
-<script src="/assets/site.js?v=202612051425"></script>
+<script src="/assets/site.js?v=202612051431"></script>
 </body>
 </html>

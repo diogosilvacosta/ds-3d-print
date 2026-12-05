@@ -53,7 +53,7 @@
                 <div class="card-head">
                     <div>
                         <h3>Banner de Noticias</h3>
-                        <p class="card-subtitle">Escreve a frase promocional ou o aviso que queres mostrar no topo.</p>
+                        <p class="card-subtitle">Faixa no topo do site, tipo telejornal: as noticias passam da direita para a esquerda, sem parar.</p>
                     </div>
                 </div>
 
@@ -65,16 +65,20 @@
                     </label>
                 </div>
 
-                <label>Texto do banner</label>
-                <input type="text" id="banner-texto" placeholder="Ex: Promocao especial 5% desconto - contacta-nos para saber mais.">
-                <span class="helper-text">Frases curtas funcionam melhor. O objetivo e ser lido rapidamente no topo do site.</span>
+                <label>Noticias (uma por linha)</label>
+                <textarea id="banner-texto" rows="5" placeholder="🎄 Encomendas de Natal ate 18 de dezembro&#10;🚚 Envios para todo o pais&#10;🔑 Novo: cria o teu porta-chaves no site"></textarea>
+                <span class="helper-text">Cada linha e uma noticia. Frases curtas leem-se melhor. Podes usar emojis.</span>
+
+                <label style="margin-top: 14px;">Etiqueta fixa a esquerda</label>
+                <input type="text" id="banner-etiqueta" maxlength="20" placeholder="Novidades">
+                <span class="helper-text">Ex: Novidades, Ultima hora, Natal. Deixa vazio para nao mostrar.</span>
 
                 <div class="admin-grid-2" style="margin-top: 16px; gap: 12px;">
                     <div>
                         <label>Velocidade</label>
                         <div style="display:flex; align-items:center; gap:10px;">
                             <i class="fas fa-turtle" style="font-size:0.7rem; color:var(--muted);"></i>
-                            <input type="range" id="banner-velocidade" min="5" max="40" value="18" style="flex:1; padding:0; background:transparent; border:none; accent-color:var(--red);">
+                            <input type="range" id="banner-velocidade" min="1" max="10" value="4" style="flex:1; padding:0; background:transparent; border:none; accent-color:var(--red);">
                             <i class="fas fa-bolt" style="font-size:0.7rem; color:var(--muted);"></i>
                         </div>
                         <span class="helper-text">Arrasta: lento &larr; &rarr; rapido</span>
@@ -83,7 +87,7 @@
                         <label>Tamanho da letra</label>
                         <div style="display:flex; align-items:center; gap:10px;">
                             <span style="font-size:0.6rem; color:var(--muted);">A</span>
-                            <input type="range" id="banner-tamanho" min="10" max="24" value="14" style="flex:1; padding:0; background:transparent; border:none; accent-color:var(--red);">
+                            <input type="range" id="banner-tamanho" min="11" max="24" value="14" style="flex:1; padding:0; background:transparent; border:none; accent-color:var(--red);">
                             <span style="font-size:1rem; color:var(--muted); font-weight:900;">A</span>
                         </div>
                         <span class="helper-text" id="banner-tamanho-val">14px</span>
@@ -168,10 +172,17 @@
     <script>
         wireLoginEnter();
 
+        function linhasNoticias() {
+            return document.getElementById("banner-texto").value.split(/\n+/).map((t) => t.trim()).filter(Boolean);
+        }
+
         function getBannerSettings() {
+            const itens = linhasNoticias();
             return {
-                texto: document.getElementById("banner-texto").value.trim(),
-                velocidade: parseInt(document.getElementById("banner-velocidade").value),
+                itens,
+                texto: itens.join("  •  "), // compatibilidade com versoes antigas
+                etiqueta: document.getElementById("banner-etiqueta").value.trim(),
+                ritmo: parseInt(document.getElementById("banner-velocidade").value),
                 tamanho: parseInt(document.getElementById("banner-tamanho").value),
                 fonte: document.getElementById("banner-fonte").value,
                 corTexto: document.getElementById("banner-cor-texto").value,
@@ -179,26 +190,34 @@
             };
         }
 
+        function escTxt(v) {
+            return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
         function renderBannerPreview() {
             const s = getBannerSettings();
             const ativo = document.getElementById("banner-ativo").checked;
             const preview = document.getElementById("banner-preview-content");
 
-            if (!s.texto) {
-                preview.innerHTML = '<div class="preview-placeholder">Escreve um texto para veres aqui a simulacao.</div>';
+            if (!s.itens.length) {
+                preview.innerHTML = '<div class="preview-placeholder">Escreve pelo menos uma noticia para veres aqui a simulacao.</div>';
                 return;
             }
 
-            const opacity = !ativo ? "opacity: 0.5;" : "";
+            const lista = s.itens.map((t) => `<span class="ticker-item">${escTxt(t)}</span>`).join("");
             preview.innerHTML = `
-                <div class="banner-preview-marquee" style="${opacity} background:${s.corFundo};">
-                    <div class="banner-preview-track" style="animation-duration:${s.velocidade}s; font-family:${s.fonte}; font-size:${s.tamanho}px; color:${s.corTexto};">
-                        <span>${s.texto}</span>
-                        <span>${s.texto}</span>
-                        <span>${s.texto}</span>
-                    </div>
+                <div class="ticker-demo" style="${ativo ? "" : "opacity:0.45;"} --tk-fundo:${s.corFundo}; --tk-texto:${s.corTexto}; --tk-tamanho:${s.tamanho}px; --tk-fonte:${s.fonte};">
+                    ${s.etiqueta ? `<span class="ticker-etiqueta"><span class="ticker-ponto"></span>${escTxt(s.etiqueta)}</span>` : ""}
+                    <div class="ticker-janela"><div class="ticker-faixa"><div class="ticker-grupo">${lista}</div><div class="ticker-grupo">${lista}</div></div></div>
                 </div>
-            `;
+                ${ativo ? "" : '<div class="helper-text" style="margin-top:8px;">O banner esta desligado: nao aparece no site.</div>'}`;
+            const demo = preview.querySelector(".ticker-demo");
+            const grupo = demo.querySelector(".ticker-grupo");
+            const janela = demo.querySelector(".ticker-janela");
+            let n = 0;
+            while (grupo.scrollWidth < janela.clientWidth && n++ < 10) grupo.insertAdjacentHTML("beforeend", lista);
+            demo.querySelector(".ticker-faixa").lastElementChild.innerHTML = grupo.innerHTML;
+            demo.querySelector(".ticker-faixa").style.animationDuration = (grupo.scrollWidth / (25 + s.ritmo * 15)) + "s";
         }
 
         async function guardarBanner() {
@@ -206,42 +225,35 @@
             const settings = getBannerSettings();
             const status = document.getElementById("banner-status");
 
-            if (!settings.texto) {
+            if (ativo && !settings.itens.length) {
                 status.className = "status error";
-                status.innerText = "Escreve um texto para o banner.";
+                status.innerText = "Escreve pelo menos uma noticia (ou desliga o banner).";
                 return;
             }
 
-            const payload = JSON.stringify(settings);
-            const result = await upsertBannerState(ativo, payload);
-
+            const result = await upsertBannerState(ativo, JSON.stringify(settings));
             status.className = `status ${result.error ? "error" : "ok"}`;
-            status.innerText = result.error ? "Erro ao guardar o banner." : "Banner guardado com sucesso.";
+            status.innerText = result.error ? "Erro ao guardar o banner." : (ativo ? "Banner guardado e ativo no site." : "Guardado. O banner esta desligado.");
         }
 
         function applySettings(data) {
             if (!data) return;
-
-            let settings;
-            try {
-                settings = JSON.parse(data.valor);
-            } catch (e) {
-                settings = { texto: data.valor || "" };
-            }
-
-            const defaults = { velocidade: 18, tamanho: 14, fonte: "'DM Sans', sans-serif", corTexto: "#ffffff", corFundo: "#e8352a" };
-            const s = Object.assign({}, defaults, settings);
-
-            document.getElementById("banner-ativo").checked = Boolean(data.ativo);
-            document.getElementById("banner-texto").value = s.texto || "";
-            document.getElementById("banner-velocidade").value = s.velocidade;
-            document.getElementById("banner-tamanho").value = s.tamanho;
-            document.getElementById("banner-tamanho-val").textContent = s.tamanho + "px";
-            document.getElementById("banner-fonte").value = s.fonte;
-            document.getElementById("banner-cor-texto").value = s.corTexto;
-            document.getElementById("banner-cor-texto-val").textContent = s.corTexto;
-            document.getElementById("banner-cor-fundo").value = s.corFundo;
-            document.getElementById("banner-cor-fundo-val").textContent = s.corFundo;
+            let s;
+            try { s = JSON.parse(data.valor); } catch (e) { s = { texto: data.valor || "" }; }
+            if (typeof s !== "object" || s === null) s = { texto: String(s) };
+            const itens = Array.isArray(s.itens) && s.itens.length ? s.itens
+                : String(s.texto || "").split(/\n+|\s+•\s+/).map((t) => t.trim()).filter((t) => t && t !== ".");
+            document.getElementById("banner-ativo").checked = !!data.ativo;
+            document.getElementById("banner-texto").value = itens.join("\n");
+            document.getElementById("banner-etiqueta").value = s.etiqueta ?? "Novidades";
+            document.getElementById("banner-velocidade").value = s.ritmo || 4;
+            document.getElementById("banner-tamanho").value = s.tamanho || 14;
+            document.getElementById("banner-tamanho-val").textContent = (s.tamanho || 14) + "px";
+            if (s.fonte) document.getElementById("banner-fonte").value = s.fonte;
+            document.getElementById("banner-cor-texto").value = s.corTexto || "#ffffff";
+            document.getElementById("banner-cor-texto-val").textContent = s.corTexto || "#ffffff";
+            document.getElementById("banner-cor-fundo").value = s.corFundo || "#e8352a";
+            document.getElementById("banner-cor-fundo-val").textContent = s.corFundo || "#e8352a";
         }
 
         async function loadSitePage() {
@@ -251,6 +263,7 @@
 
             document.getElementById("banner-ativo").addEventListener("change", renderBannerPreview);
             document.getElementById("banner-texto").addEventListener("input", renderBannerPreview);
+            document.getElementById("banner-etiqueta").addEventListener("input", renderBannerPreview);
             document.getElementById("banner-velocidade").addEventListener("input", renderBannerPreview);
             document.getElementById("banner-tamanho").addEventListener("input", function() {
                 document.getElementById("banner-tamanho-val").textContent = this.value + "px";

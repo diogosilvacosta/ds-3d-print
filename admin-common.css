@@ -621,3 +621,22 @@ input:checked + .slider:before {
     }
     .actions { justify-content: flex-start; }
 }
+
+/* pre-visualizacao do banner tipo telejornal (igual ao site) */
+.ticker-demo {
+    display: flex; align-items: stretch; white-space: nowrap; overflow: hidden; border-radius: 8px;
+    background: var(--tk-fundo, #e8352a); color: var(--tk-texto, #fff);
+    font-family: var(--tk-fonte, 'DM Sans', sans-serif); font-size: var(--tk-tamanho, 14px); font-weight: 700;
+}
+.ticker-demo .ticker-etiqueta {
+    flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 18px 0 14px;
+    background: #0a0a0a; color: #fff; font-family: 'Bebas Neue', sans-serif; font-size: 1.15em;
+    letter-spacing: 1.5px; text-transform: uppercase; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.ticker-demo .ticker-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--tk-fundo, #e8352a); }
+.ticker-demo .ticker-janela { flex: 1; overflow: hidden; display: flex; align-items: center; }
+.ticker-demo .ticker-faixa { display: flex; width: max-content; animation: tickerCorre 30s linear infinite; }
+.ticker-demo .ticker-grupo { display: flex; }
+.ticker-demo .ticker-item { padding: 9px 0; display: inline-flex; align-items: center; }
+.ticker-demo .ticker-item::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.55; margin: 0 26px; }
+@keyframes tickerCorre { from { transform: translateX(0); } to { transform: translateX(-50%); } }

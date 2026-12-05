@@ -38,29 +38,52 @@ function limitarQtd(v) {
     return Math.min(n, 999);
 }
 
-// ── BANNER ── (texto escrito por ti no painel admin)
+// ── BANNER TIPO TELEJORNAL ── (configurado no painel: admin-site.html)
+// Aceita o formato antigo ({texto, velocidade...}) e o novo ({itens: [...], etiqueta, ritmo...}).
+function bannerItens(cfg) {
+    if (Array.isArray(cfg.itens) && cfg.itens.length) return cfg.itens.map(t => String(t).trim()).filter(Boolean);
+    return String(cfg.texto || '').split(/\n+/).map(t => t.trim()).filter(t => t && t !== '.');
+}
+
+function montarTicker(el, cfg) {
+    const itens = bannerItens(cfg);
+    if (!itens.length) { el.hidden = true; return; }
+    const pxs = 25 + (Number(cfg.ritmo) || 4) * 15; // velocidade em px/s (ritmo 1 = lento, 10 = rapido)
+    const etiqueta = String(cfg.etiqueta ?? 'Novidades').trim();
+    const lista = itens.map(t => `<span class="ticker-item">${esc(t)}</span>`).join('');
+    el.style.setProperty('--tk-fundo', safeColor(cfg.corFundo, '#e8352a'));
+    el.style.setProperty('--tk-texto', safeColor(cfg.corTexto, '#ffffff'));
+    el.style.setProperty('--tk-tamanho', Math.min(24, Math.max(11, Number(cfg.tamanho) || 14)) + 'px');
+    if (cfg.fonte && /^[\w\s'",-]+$/.test(cfg.fonte)) el.style.setProperty('--tk-fonte', cfg.fonte);
+    el.innerHTML = `
+        ${etiqueta ? `<span class="ticker-etiqueta"><span class="ticker-ponto"></span>${esc(etiqueta)}</span>` : ''}
+        <div class="ticker-janela">
+            <div class="ticker-faixa"><div class="ticker-grupo">${lista}</div><div class="ticker-grupo" aria-hidden="true">${lista}</div></div>
+        </div>`;
+    el.hidden = false;
+    const faixa = el.querySelector('.ticker-faixa');
+    const ajustar = () => {
+        const grupo = el.querySelector('.ticker-grupo');
+        const janela = el.querySelector('.ticker-janela');
+        // repete as noticias ate encherem o ecra, para nunca haver espaco vazio
+        let n = 0;
+        while (grupo.scrollWidth < janela.clientWidth && n++ < 10) grupo.insertAdjacentHTML('beforeend', lista);
+        faixa.lastElementChild.innerHTML = grupo.innerHTML;
+        faixa.style.animationDuration = (grupo.scrollWidth / pxs) + 's';
+    };
+    ajustar();
+    window.addEventListener('resize', () => { clearTimeout(window.__tkT); window.__tkT = setTimeout(ajustar, 200); });
+}
+
 async function loadBanner() {
     if (!_supabase) return;
     try {
         const { data } = await _supabase.from('config_site').select('*').eq('chave', 'banner').single();
         if (!data || !data.ativo || !data.valor) return;
-        let s;
-        try { s = JSON.parse(data.valor); } catch (e) { s = { texto: data.valor }; }
-        if (typeof s !== 'object' || s === null) s = { texto: String(s) };
-
-        const defaults = { velocidade: 18, tamanho: 14, fonte: "'DM Sans', sans-serif", corTexto: "#ffffff", corFundo: "#e8352a" };
-        const cfg = Object.assign({}, defaults, s);
-        const txt = cfg.texto || '';
-        if (!txt) return;
-
-        const b = document.getElementById('site-banner');
-        b.style.display = 'block';
-        b.style.background = safeColor(cfg.corFundo, defaults.corFundo);
-        b.style.fontFamily = cfg.fonte;
-        b.style.fontSize = (Number(cfg.tamanho) || 14) + 'px';
-        b.style.color = safeColor(cfg.corTexto, defaults.corTexto);
-        const vel = Number(cfg.velocidade) || 18;
-        b.innerHTML = `<div class="banner-track" style="animation-duration:${vel}s;">${('<span>' + txt + '</span>').repeat(6)}</div>`;
+        let cfg;
+        try { cfg = JSON.parse(data.valor); } catch (e) { cfg = { texto: data.valor }; }
+        if (typeof cfg !== 'object' || cfg === null) cfg = { texto: String(cfg) };
+        montarTicker(document.getElementById('site-banner'), cfg);
     } catch (e) {
         console.warn('Banner indisponivel', e);
     }
@@ -131,10 +154,30 @@ async function loadCatalogo() {
     }
 
     renderPecas();
+    preencherMural(data);
 
     // link partilhado para um produto (#produto-ID) abre logo a janela
     const m = location.hash.match(/^#produto-(.+)$/);
     if (m) abrirProduto(decodeURIComponent(m[1]));
+}
+
+// mural do topo: fotos reais do catalogo (destaques primeiro), a deslizar
+function preencherMural(pecas) {
+    const fotos = [];
+    const ordem = [...pecas.filter(p => p.destaque), ...pecas.filter(p => !p.destaque)];
+    for (const p of ordem) {
+        const u = safeUrl(String(p.foto_url || '').split(',')[0]);
+        if (u) fotos.push({ u, nome: p.nome_peca || '' });
+        if (fotos.length >= 12) break;
+    }
+    if (fotos.length < 4) return;
+    const colA = fotos.filter((_, i) => i % 2 === 0), colB = fotos.filter((_, i) => i % 2 === 1);
+    const html = (lista) => {
+        const imgs = lista.map(f => `<img src="${esc(f.u)}" alt="" loading="lazy" decoding="async">`).join('');
+        return imgs + imgs; // duplicado para o ciclo ser continuo
+    };
+    document.getElementById('mural-a').innerHTML = html(colA);
+    document.getElementById('mural-b').innerHTML = html(colB);
 }
 
 function renderPecas() {
