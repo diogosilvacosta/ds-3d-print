@@ -3,413 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DS 3D PRINT | Impressão 3D Personalizada</title>
+    <title>DS 3D PRINT | Impressão 3D Personalizada em Vila Nova de Famalicão</title>
+    <meta name="description" content="Impressão 3D personalizada em Vila Nova de Famalicão, Braga. Catálogo de peças, orçamentos rápidos com upload do teu ficheiro STL, filamentos PLA, PETG, TPU e ABS. Entrega rápida em Portugal.">
+    <link rel="canonical" href="https://ds3dprint.com/">
+    <meta name="theme-color" content="#e8352a">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+    <!-- Open Graph (WhatsApp, Instagram, Facebook) -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="DS 3D PRINT | Impressão 3D Personalizada">
+    <meta property="og:description" content="Transformamos as tuas ideias em peças reais. Impressão 3D personalizada em Famalicão — pede orçamento com o teu ficheiro 3D.">
+    <meta property="og:url" content="https://ds3dprint.com/">
+    <meta property="og:image" content="https://ds3dprint.com/assets/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:locale" content="pt_PT">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="DS 3D PRINT | Impressão 3D Personalizada">
+    <meta name="twitter:description" content="Impressão 3D personalizada em Famalicão — catálogo, orçamentos e entregas em Portugal.">
+    <meta name="twitter:image" content="https://ds3dprint.com/assets/og-image.jpg">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "DS 3D PRINT",
+      "description": "Serviço de impressão 3D personalizada: peças por medida, protótipos e catálogo próprio.",
+      "url": "https://ds3dprint.com/",
+      "logo": "https://ds3dprint.com/assets/logo-512.png",
+      "telephone": "+351911780404",
+      "priceRange": "€",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Vila Nova de Famalicão",
+        "addressRegion": "Braga",
+        "addressCountry": "PT"
+      },
+      "openingHoursSpecification": [
+        { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"], "opens": "09:00", "closes": "21:00" },
+        { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "10:00", "closes": "18:00" }
+      ],
+      "sameAs": ["https://www.instagram.com/ds_3dprint"]
+    }
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <style>
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-        :root {
-            --bg: #080808;
-            --surface: #111111;
-            --surface2: #1a1a1a;
-            --border: #242424;
-            --red: #e8352a;
-            --red-dim: rgba(232,53,42,0.12);
-            --text: #f0f0f0;
-            --muted: #777;
-            --gold: #f0c040;
-            --font-display: 'Bebas Neue', sans-serif;
-            --font-body: 'DM Sans', sans-serif;
-            --radius: 10px;
-            --nav-h: 64px;
-        }
-
-        html { scroll-behavior: smooth; }
-        body { font-family: var(--font-body); background: var(--bg); color: var(--text); overflow-x: hidden; }
-
-        /* ─── BANNER ─── */
-        #site-banner {
-            background: var(--red);
-            color: #fff;
-            overflow: hidden;
-            white-space: nowrap;
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-            display: none;
-        }
-
-        #site-banner .banner-track {
-            display: inline-flex;
-            gap: 60px;
-            min-width: max-content;
-            padding-left: 100%;
-            animation: banner-scroll 18s linear infinite;
-        }
-
-        #site-banner .banner-track span {
-            flex-shrink: 0;
-            padding: 9px 0;
-        }
-
-        #site-banner .banner-track span::after {
-            content: "•";
-            margin-left: 60px;
-            opacity: 0.6;
-        }
-
-        @keyframes banner-scroll {
-            from { transform: translateX(0); }
-            to { transform: translateX(-100%); }
-        }
-
-        /* ─── NAVBAR ─── */
-        nav {
-            position: sticky; top: 0; z-index: 900;
-            height: var(--nav-h);
-            background: rgba(8,8,8,0.92);
-            backdrop-filter: blur(16px);
-            border-bottom: 1px solid var(--border);
-            display: flex; align-items: center;
-            padding: 0 20px; gap: 12px;
-        }
-        .nav-logo { height: 52px; filter: drop-shadow(0 0 12px var(--red)); flex-shrink: 0; }
-        .nav-brand { font-family: var(--font-display); font-size: 1.6rem; color: var(--text); letter-spacing: 1px; }
-        .nav-links {
-            display: flex; gap: 4px; margin-left: auto;
-        }
-        .nav-links a {
-            color: var(--muted); text-decoration: none; font-size: 0.82rem; font-weight: 500;
-            padding: 8px 14px; border-radius: 6px; transition: 0.2s;
-            text-transform: uppercase; letter-spacing: 0.5px;
-        }
-        .nav-links a:hover { color: var(--text); background: var(--surface2); }
-        .nav-links a.active { color: var(--red); }
-        .nav-cta {
-            background: var(--red); color: #fff !important;
-            border-radius: 6px; padding: 9px 16px !important;
-        }
-        .nav-cta:hover { background: #c2291f; }
-        .hamburger {
-            display: none; flex-direction: column; gap: 5px; cursor: pointer;
-            background: none; border: none; padding: 6px; margin-left: auto;
-        }
-        .hamburger span { display: block; width: 22px; height: 2px; background: var(--text); border-radius: 2px; transition: 0.3s; }
-        .mobile-menu {
-            display: none; position: fixed; top: var(--nav-h); left: 0; right: 0; bottom: 0;
-            background: var(--bg); z-index: 850; flex-direction: column;
-            padding: 30px 24px; gap: 8px; overflow-y: auto;
-        }
-        .mobile-menu.open { display: flex; }
-        .mobile-menu a {
-            color: var(--text); text-decoration: none; font-size: 1.1rem; font-weight: 600;
-            padding: 14px 0; border-bottom: 1px solid var(--border);
-            text-transform: uppercase; letter-spacing: 1px;
-        }
-        .mobile-menu a.red { color: var(--red); }
-
-        /* ─── HERO ─── */
-        .hero {
-            min-height: 92vh;
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
-            text-align: center;
-            background:
-                linear-gradient(to bottom, rgba(8,8,8,0) 0%, rgba(8,8,8,0.7) 60%, rgba(8,8,8,1) 100%),
-                url('https://wxwdvixxcrduzneqjfwo.supabase.co/storage/v1/object/public/fotos_pecas/fundo.png') center/cover no-repeat;
-            padding: 60px 24px 80px;
-            position: relative;
-        }
-        .hero-eyebrow {
-            font-size: 0.7rem; font-weight: 700; letter-spacing: 4px; text-transform: uppercase;
-            color: var(--red); margin-bottom: 18px;
-            background: var(--red-dim); border: 1px solid rgba(232,53,42,0.3);
-            display: inline-block; padding: 6px 16px; border-radius: 40px;
-        }
-        .hero h1 {
-            font-family: var(--font-display);
-            font-size: clamp(3.5rem, 12vw, 8rem);
-            line-height: 0.92; letter-spacing: 2px;
-            color: #fff;
-            text-shadow: 0 0 60px rgba(232,53,42,0.4);
-            margin-bottom: 24px;
-        }
-        .hero h1 span { color: var(--red); }
-        .hero-sub {
-            font-size: clamp(0.9rem, 2.5vw, 1.1rem); color: rgba(255,255,255,0.65);
-            max-width: 480px; line-height: 1.7; margin-bottom: 40px; font-weight: 400;
-        }
-        .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-        .btn-primary {
-            background: var(--red); color: #fff; padding: 14px 28px; border-radius: var(--radius);
-            font-weight: 700; font-size: 0.88rem; text-decoration: none; text-transform: uppercase;
-            letter-spacing: 1px; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px;
-        }
-        .btn-primary:hover { background: #c2291f; transform: translateY(-2px); }
-        .btn-secondary {
-            background: transparent; color: #fff; padding: 14px 28px; border-radius: var(--radius);
-            font-weight: 700; font-size: 0.88rem; text-decoration: none; text-transform: uppercase;
-            letter-spacing: 1px; border: 1px solid rgba(255,255,255,0.2); transition: 0.2s;
-            display: inline-flex; align-items: center; gap: 8px;
-        }
-        .btn-secondary:hover { border-color: rgba(255,255,255,0.5); transform: translateY(-2px); }
-        .hero-stats {
-            display: flex; gap: 40px; margin-top: 60px; flex-wrap: wrap; justify-content: center;
-        }
-        .stat { text-align: center; }
-        .stat-num { font-family: var(--font-display); font-size: 2.4rem; color: var(--red); display: block; }
-        .stat-lbl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; }
-
-        /* ─── SECTION SHELL ─── */
-        .section { padding: 80px 24px; max-width: 1200px; margin: 0 auto; }
-        .section-header { margin-bottom: 48px; }
-        .section-tag {
-            font-size: 0.65rem; font-weight: 700; letter-spacing: 4px; text-transform: uppercase;
-            color: var(--red); margin-bottom: 10px; display: block;
-        }
-        .section-title {
-            font-family: var(--font-display); font-size: clamp(2rem, 5vw, 3.2rem);
-            line-height: 1; letter-spacing: 1px;
-        }
-        .section-sub { color: var(--muted); font-size: 0.9rem; margin-top: 10px; max-width: 480px; line-height: 1.7; }
-
-        /* ─── COMO FUNCIONA ─── */
-        #como-funciona {
-            background: linear-gradient(135deg, #1a0505 0%, #0f0f0f 40%, #1a0505 100%);
-            position: relative; overflow: hidden;
-        }
-        #como-funciona::before {
-            content: ''; position: absolute; inset: 0;
-            background: radial-gradient(ellipse 70% 60% at 50% 0%, rgba(232,53,42,0.18) 0%, transparent 70%);
-            pointer-events: none;
-        }
-        #como-funciona .inner { max-width: 1200px; margin: 0 auto; padding: 80px 24px; position: relative; z-index: 1; }
-        #como-funciona .section-tag { color: #ff8a80; }
-        #como-funciona .section-title { color: #fff; }
-        #como-funciona .section-sub { color: rgba(255,255,255,0.55); }
-
-        .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-top: 48px; }
-        .step {
-            background: rgba(255,255,255,0.04);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(232,53,42,0.2);
-            border-radius: 14px;
-            padding: 36px 28px; position: relative;
-            transition: 0.3s; overflow: hidden;
-        }
-        .step::before {
-            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-            background: linear-gradient(90deg, var(--red), transparent);
-            opacity: 0; transition: 0.3s;
-        }
-        .step:hover { background: rgba(232,53,42,0.08); border-color: rgba(232,53,42,0.5); transform: translateY(-4px); }
-        .step:hover::before { opacity: 1; }
-        .step-num {
-            font-family: var(--font-display); font-size: 5rem; color: rgba(232,53,42,0.15);
-            line-height: 1; margin-bottom: 16px; display: block;
-            position: absolute; top: 16px; right: 20px;
-        }
-        .step-icon-wrap {
-            width: 52px; height: 52px; background: rgba(232,53,42,0.15); border: 1px solid rgba(232,53,42,0.3);
-            border-radius: 12px; display: flex; align-items: center; justify-content: center;
-            margin-bottom: 20px; transition: 0.3s;
-        }
-        .step:hover .step-icon-wrap { background: rgba(232,53,42,0.25); }
-        .step-icon { font-size: 1.3rem; color: #ff6b5b; }
-        .step h3 { font-size: 1rem; font-weight: 700; margin-bottom: 10px; color: #fff; }
-        .step p { font-size: 0.82rem; color: rgba(255,255,255,0.5); line-height: 1.7; }
-
-        /* ─── CATÁLOGO ─── */
-        .catalog-toolbar {
-            display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
-            margin-bottom: 28px; padding: 16px; background: var(--surface);
-            border: 1px solid var(--border); border-radius: var(--radius);
-        }
-        .search-wrap { position: relative; flex: 1; min-width: 200px; }
-        .search-wrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 0.85rem; }
-        .search-input {
-            width: 100%; padding: 11px 14px 11px 38px;
-            background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-            color: var(--text); font-family: var(--font-body); font-size: 0.88rem; outline: none; transition: 0.2s;
-        }
-        .search-input:focus { border-color: var(--red); }
-        .sort-select {
-            padding: 11px 14px; background: var(--bg); border: 1px solid var(--border);
-            border-radius: 8px; color: var(--text); font-family: var(--font-body); font-size: 0.85rem;
-            cursor: pointer; outline: none; min-width: 160px;
-        }
-        .cat-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; }
-        .cat-pill {
-            background: var(--surface); border: 1px solid var(--border); color: var(--muted);
-            padding: 8px 16px; border-radius: 40px; font-size: 0.75rem; font-weight: 600;
-            cursor: pointer; transition: 0.2s; text-transform: uppercase; letter-spacing: 0.5px;
-        }
-        .cat-pill.active, .cat-pill:hover { background: var(--red); border-color: var(--red); color: #fff; }
-
-        /* DESTAQUES */
-        .destaque-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-bottom: 48px; }
-        .destaque-label {
-            font-size: 0.65rem; font-weight: 700; letter-spacing: 3px;
-            color: var(--gold); text-transform: uppercase; margin-bottom: 14px;
-            display: flex; align-items: center; gap: 8px;
-        }
-        .destaque-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-        /* Destaque cards: botão empilhado para não cortar */
-        .destaque-row .card-order { flex-direction: column; }
-        .destaque-row .qty-input { width: 100%; }
-        .destaque-row .btn-order { width: 100%; justify-content: center; display: flex; align-items: center; gap: 6px; }
-
-        /* GRID */
-        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-
-        /* CARD */
-        .card {
-            background: var(--surface); border: 1px solid var(--border);
-            border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
-            transition: 0.25s; position: relative;
-        }
-        .card:hover { border-color: rgba(232,53,42,0.5); transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
-        .card-img-wrap { position: relative; aspect-ratio: 1; background: #fff; overflow: hidden; }
-        .card-carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; height: 100%; }
-        .card-carousel::-webkit-scrollbar { display: none; }
-        .card-carousel img { min-width: 100%; height: 100%; object-fit: contain; scroll-snap-align: start; }
-        .card-arrows {
-            position: absolute; top: 50%; transform: translateY(-50%);
-            width: 100%; display: flex; justify-content: space-between; padding: 0 8px;
-            pointer-events: none; opacity: 0; transition: 0.2s;
-        }
-        .card-img-wrap:hover .card-arrows { opacity: 1; }
-        .arrow-btn {
-            pointer-events: all; background: rgba(0,0,0,0.55); color: #fff; border: none;
-            width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 0.7rem;
-            display: flex; align-items: center; justify-content: center; transition: 0.2s;
-        }
-        .arrow-btn:hover { background: var(--red); }
-        .badge-destaque {
-            position: absolute; top: 10px; left: 10px;
-            background: var(--gold); color: #000; font-size: 0.6rem; font-weight: 800;
-            padding: 3px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 1px;
-        }
-        .card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
-        .card-cat { font-size: 0.62rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; }
-        .card-name { font-weight: 700; font-size: 0.88rem; text-transform: uppercase; line-height: 1.3; color: var(--text); }
-        .card-price { font-family: var(--font-display); font-size: 1.6rem; color: var(--red); letter-spacing: 1px; }
-        .card-order { display: flex; gap: 8px; margin-top: auto; }
-        .qty-input {
-            width: 52px; padding: 9px 4px; text-align: center;
-            background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
-            color: var(--text); font-family: var(--font-body); font-size: 0.88rem; outline: none;
-        }
-        .qty-input:focus { border-color: var(--red); }
-        .btn-order {
-            flex: 1; background: var(--red); color: #fff; border: none; padding: 10px 8px;
-            border-radius: 6px; font-weight: 700; font-size: 0.72rem; text-transform: uppercase;
-            letter-spacing: 0.3px; cursor: pointer; transition: 0.2s; font-family: var(--font-body);
-            display: flex; align-items: center; justify-content: center; gap: 5px;
-            white-space: nowrap; overflow: hidden; min-width: 0;
-        }
-        .btn-order:hover { background: #c2291f; }
-        .btn-order i { flex-shrink: 0; font-size: 0.85rem; }
-        .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); grid-column: 1/-1; }
-        .empty-state i { font-size: 2rem; margin-bottom: 12px; display: block; }
-
-        /* ─── MATERIAIS ─── */
-        #materiais { background: var(--surface); }
-        #materiais .inner { max-width: 1200px; margin: 0 auto; padding: 80px 24px; }
-        .materiais-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-top: 40px; }
-        .mat-card {
-            background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
-            padding: 24px 20px; transition: 0.25s; cursor: default;
-        }
-        .mat-card:hover { border-color: var(--red); }
-        .mat-swatch { width: 36px; height: 36px; border-radius: 50%; margin-bottom: 14px; border: 2px solid var(--border); }
-        .mat-name { font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; }
-        .mat-desc { font-size: 0.77rem; color: var(--muted); line-height: 1.5; }
-
-        /* ─── CONTACTO ─── */
-        #contacto { background: var(--bg); }
-        .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 40px; }
-        .contact-info { display: flex; flex-direction: column; gap: 20px; }
-        .contact-chip {
-            display: flex; align-items: center; gap: 16px;
-            background: var(--surface); border: 1px solid var(--border);
-            border-radius: var(--radius); padding: 18px 20px; text-decoration: none; color: var(--text);
-            transition: 0.2s; font-weight: 600; font-size: 0.9rem;
-        }
-        .contact-chip:hover { border-color: var(--red); }
-        .contact-chip i { font-size: 1.2rem; color: var(--red); width: 24px; text-align: center; }
-        .contact-chip small { display: block; font-size: 0.7rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
-        .contact-map {
-            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-            overflow: hidden; display: flex; flex-direction: column; align-items: center;
-            justify-content: center; min-height: 260px; gap: 12px; color: var(--muted);
-        }
-        .contact-map i { font-size: 2.5rem; color: var(--red); }
-        .contact-map p { font-size: 0.85rem; text-align: center; padding: 0 20px; line-height: 1.6; }
-        .contact-map strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 1rem; }
-
-        /* ─── FOOTER ─── */
-        footer {
-            background: #050505; border-top: 1px solid var(--border);
-            padding: 48px 24px 28px; text-align: center;
-        }
-        .hero-logo {
-            width: min(220px, 55vw);
-            margin-bottom: 20px;
-            filter: drop-shadow(0 0 30px rgba(232,53,42,0.6)) drop-shadow(0 0 60px rgba(232,53,42,0.25));
-            animation: logoPulse 3s ease-in-out infinite;
-        }
-        @keyframes logoPulse {
-            0%, 100% { filter: drop-shadow(0 0 30px rgba(232,53,42,0.6)) drop-shadow(0 0 60px rgba(232,53,42,0.25)); }
-            50% { filter: drop-shadow(0 0 45px rgba(232,53,42,0.9)) drop-shadow(0 0 90px rgba(232,53,42,0.4)); }
-        }
-        .footer-logo { height: 54px; margin-bottom: 14px; opacity: 0.85; filter: drop-shadow(0 0 10px rgba(232,53,42,0.4)); }
-        .footer-tagline { font-size: 0.78rem; color: var(--muted); margin-bottom: 24px; }
-        .footer-socials { display: flex; gap: 12px; justify-content: center; margin-bottom: 28px; }
-        .footer-socials a {
-            width: 40px; height: 40px; background: var(--surface); border: 1px solid var(--border);
-            border-radius: 8px; display: flex; align-items: center; justify-content: center;
-            color: var(--muted); font-size: 0.9rem; text-decoration: none; transition: 0.2s;
-        }
-        .footer-socials a:hover { background: var(--red); border-color: var(--red); color: #fff; }
-        .footer-copy { font-size: 0.72rem; color: #444; }
-
-        /* ─── WHATSAPP FLOAT ─── */
-        .wa-fab {
-            position: fixed; bottom: 22px; right: 22px; z-index: 800;
-            background: #25D366; color: #fff; border-radius: 50px;
-            padding: 14px 22px; font-weight: 700; font-size: 0.82rem;
-            text-decoration: none; display: flex; align-items: center; gap: 10px;
-            box-shadow: 0 8px 24px rgba(37,211,102,0.35); transition: 0.2s;
-            opacity: 0; transform: translateY(20px);
-        }
-        .wa-fab.show { opacity: 1; transform: translateY(0); }
-        .wa-fab:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 12px 28px rgba(37,211,102,0.45); }
-        .wa-fab-text { display: inline; }
-        @media (max-width: 500px) { .wa-fab-text { display: none; } .wa-fab { border-radius: 50%; padding: 16px; } }
-
-        /* ─── RESPONSIVE ─── */
-        @media (max-width: 768px) {
-            .nav-links { display: none; }
-            .hamburger { display: flex; }
-            .hero h1 { font-size: clamp(3rem, 14vw, 5rem); }
-            .hero-stats { gap: 28px; }
-            .steps { grid-template-columns: 1fr; gap: 0; }
-            .step:first-child { border-radius: var(--radius) var(--radius) 0 0; }
-            .step:last-child { border-radius: 0 0 var(--radius) var(--radius); }
-            .products-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-            .card-body { padding: 12px; }
-            .card-price { font-size: 1.3rem; }
-            .contact-grid { grid-template-columns: 1fr; }
-        }
-        @media (max-width: 420px) {
-            .products-grid { grid-template-columns: 1fr 1fr; }
-            .destaque-row { grid-template-columns: 1fr 1fr; }
-        }
-    </style>
+    <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
 
@@ -418,12 +59,14 @@
 
 <!-- NAVBAR -->
 <nav>
-    <img src="https://wxwdvixxcrduzneqjfwo.supabase.co/storage/v1/object/public/fotos_pecas/logo.png" class="nav-logo" alt="DS 3D PRINT">
+    <img src="/assets/logo.webp" width="56" height="52" class="nav-logo" alt="DS 3D PRINT">
     <span class="nav-brand">DS 3D PRINT</span>
     <div class="nav-links">
         <a href="#catalogo">Catálogo</a>
+        <a href="#orcamento">Orçamento</a>
         <a href="#como-funciona">Como Funciona</a>
         <a href="#materiais">Materiais</a>
+        <a href="#faq">FAQ</a>
         <a href="#contacto">Contacto</a>
         <a href="https://wa.me/351911780404" class="nav-cta" target="_blank"><i class="fab fa-whatsapp"></i> Encomendar</a>
     </div>
@@ -435,24 +78,26 @@
 <!-- MOBILE MENU -->
 <div class="mobile-menu" id="mobile-menu">
     <a href="#catalogo" onclick="closeMenu()">🛒 Catálogo</a>
+    <a href="#orcamento" onclick="closeMenu()">📐 Pedir Orçamento</a>
     <a href="#como-funciona" onclick="closeMenu()">⚙️ Como Funciona</a>
     <a href="#materiais" onclick="closeMenu()">🧵 Materiais</a>
+    <a href="#faq" onclick="closeMenu()">❓ FAQ</a>
     <a href="#contacto" onclick="closeMenu()">📞 Contacto</a>
     <a href="https://wa.me/351911780404" class="red" target="_blank">💬 Encomendar via WhatsApp</a>
 </div>
 
 <!-- HERO -->
 <section class="hero">
-    <img src="https://wxwdvixxcrduzneqjfwo.supabase.co/storage/v1/object/public/fotos_pecas/logo.png" class="hero-logo" alt="DS 3D PRINT Logo">
+    <img src="/assets/logo.webp" width="220" height="205" class="hero-logo" fetchpriority="high" alt="DS 3D PRINT Logo">
     <span class="hero-eyebrow">🔴 Impressão 3D em Portugal</span>
     <h1>DS 3D<br><span>PRINT</span></h1>
     <p class="hero-sub">Transformamos as tuas ideias em peças reais. Impressão 3D personalizada, qualidade garantida, entrega rápida.</p>
     <div class="hero-btns">
         <a href="#catalogo" class="btn-primary"><i class="fas fa-th"></i> Ver Catálogo</a>
-        <a href="https://wa.me/351911780404?text=Olá! Quero fazer uma encomenda personalizada." class="btn-secondary" target="_blank"><i class="fab fa-whatsapp"></i> Pedir Orçamento</a>
+        <a href="#orcamento" class="btn-secondary"><i class="fas fa-upload"></i> Pedir Orçamento</a>
     </div>
     <div class="hero-stats">
-        <div class="stat"><span class="stat-num" id="stat-pecas">50+</span><span class="stat-lbl">Peças no Catálogo</span></div>
+        <div class="stat"><span class="stat-num" id="stat-pecas">—</span><span class="stat-lbl">Peças no Catálogo</span></div>
         <div class="stat"><span class="stat-num">100%</span><span class="stat-lbl">Personalizado</span></div>
         <div class="stat"><span class="stat-num">⚡</span><span class="stat-lbl">Entrega Rápida</span></div>
     </div>
@@ -464,7 +109,7 @@
         <div class="section-header">
             <span class="section-tag">Processo</span>
             <h2 class="section-title">COMO FUNCIONA</h2>
-            <p class="section-sub">Em 3 passos simples tens a tua peça em mãos. Sem complicações.</p>
+            <p class="section-sub">Em 4 passos simples tens a tua peça em mãos. Sem complicações.</p>
         </div>
         <div class="steps">
             <div class="step">
@@ -519,7 +164,7 @@
 
         <!-- CATEGORIAS -->
         <div class="cat-pills" id="cat-pills">
-            <button class="cat-pill active" onclick="setCat('Todas', this)">Todas</button>
+            <button class="cat-pill active" data-cat="Todas">Todas</button>
         </div>
 
         <!-- DESTAQUES -->
@@ -535,6 +180,88 @@
     </div>
 </div>
 
+<!-- ORÇAMENTO -->
+<div id="orcamento">
+    <div class="inner">
+        <div class="section-header">
+            <span class="section-tag">Personalizado</span>
+            <h2 class="section-title">PEDE O TEU ORÇAMENTO</h2>
+            <p class="section-sub">Tens uma ideia ou um ficheiro 3D? Envia-nos os detalhes e respondemos com o preço. Sem compromisso.</p>
+        </div>
+        <div class="orc-grid">
+            <div class="orc-form" id="orc-form">
+                <div class="orc-row">
+                    <div>
+                        <label for="orc-nome">Nome *</label>
+                        <input type="text" id="orc-nome" class="orc-input" placeholder="O teu nome" autocomplete="name" maxlength="100">
+                    </div>
+                    <div>
+                        <label for="orc-contacto">Telemóvel *</label>
+                        <input type="tel" id="orc-contacto" class="orc-input" placeholder="9XX XXX XXX" autocomplete="tel" maxlength="30">
+                    </div>
+                </div>
+                <div>
+                    <label for="orc-email">Email (opcional)</label>
+                    <input type="email" id="orc-email" class="orc-input" placeholder="email@exemplo.pt" autocomplete="email" maxlength="200">
+                </div>
+                <div class="orc-row">
+                    <div>
+                        <label for="orc-material">Material</label>
+                        <select id="orc-material" class="orc-select">
+                            <option value="Sem preferência">Sem preferência / aconselhem-me</option>
+                            <option value="PLA">PLA</option>
+                            <option value="PLA+">PLA+</option>
+                            <option value="PETG">PETG</option>
+                            <option value="TPU">TPU (flexível)</option>
+                            <option value="ABS">ABS</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="orc-qtd">Quantidade</label>
+                        <input type="number" id="orc-qtd" class="orc-input" value="1" min="1" max="10000">
+                    </div>
+                </div>
+                <div>
+                    <label for="orc-desc">Descrição da peça *</label>
+                    <textarea id="orc-desc" class="orc-textarea" placeholder="Descreve o que precisas: dimensões, cor, para que serve, prazo..." maxlength="3000"></textarea>
+                </div>
+                <label class="orc-file-drop" id="orc-file-label" for="orc-file">
+                    <i class="fas fa-cloud-arrow-up"></i>
+                    <span id="orc-file-text">Anexa o teu ficheiro 3D (opcional)<br><small>STL, OBJ, 3MF, STEP ou ZIP — máx. 50 MB</small></span>
+                </label>
+                <input type="file" id="orc-file" accept=".stl,.obj,.3mf,.step,.stp,.zip" style="display:none;" onchange="orcFicheiroEscolhido()">
+                <div class="hp-field" aria-hidden="true">
+                    <label for="orc-website">Website</label>
+                    <input type="text" id="orc-website" tabindex="-1" autocomplete="off">
+                </div>
+                <label class="orc-consent">
+                    <input type="checkbox" id="orc-rgpd">
+                    <span>Aceito que os meus dados sejam usados apenas para responder a este pedido, conforme a <a href="privacidade.html" target="_blank">Política de Privacidade</a>. *</span>
+                </label>
+                <button class="orc-submit" id="orc-btn" onclick="submeterOrcamento()"><i class="fas fa-paper-plane"></i> Enviar Pedido</button>
+                <div class="orc-feedback" id="orc-feedback"></div>
+            </div>
+            <div class="orc-aside">
+                <div class="orc-tip">
+                    <i class="fas fa-bolt"></i>
+                    <h4>Resposta rápida</h4>
+                    <p>Analisamos o teu pedido e respondemos por WhatsApp ou email com o orçamento detalhado — normalmente no próprio dia.</p>
+                </div>
+                <div class="orc-tip">
+                    <i class="fas fa-file-code"></i>
+                    <h4>Não tens ficheiro 3D?</h4>
+                    <p>Não faz mal! Descreve a peça ou envia fotos/desenhos por WhatsApp e nós tratamos da modelação.</p>
+                </div>
+                <div class="orc-tip">
+                    <i class="fab fa-whatsapp"></i>
+                    <h4>Preferes falar diretamente?</h4>
+                    <p>Podes sempre enviar tudo por WhatsApp: <a href="https://wa.me/351911780404" target="_blank" style="color:var(--text);">+351 911 780 404</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- MATERIAIS -->
 <div id="materiais">
     <div class="inner">
@@ -545,6 +272,47 @@
         </div>
         <div class="materiais-grid" id="materiais-grid">
             <!-- preenchido dinamicamente ou com fallback -->
+        </div>
+    </div>
+</div>
+
+<!-- FAQ -->
+<div id="faq">
+    <div class="section">
+        <div class="section-header">
+            <span class="section-tag">Dúvidas</span>
+            <h2 class="section-title">PERGUNTAS FREQUENTES</h2>
+            <p class="section-sub">As respostas às perguntas que nos fazem mais vezes.</p>
+        </div>
+        <div class="faq-list">
+            <details>
+                <summary>Quanto tempo demora uma encomenda?</summary>
+                <p>Depende do tamanho e da quantidade de peças. A maioria das encomendas fica pronta em 2 a 5 dias úteis. Quando pedires orçamento, dizemos-te logo o prazo concreto.</p>
+            </details>
+            <details>
+                <summary>Posso enviar o meu próprio ficheiro 3D?</summary>
+                <p>Sim! Aceitamos ficheiros STL, OBJ, 3MF e STEP. Usa o formulário de orçamento acima para anexar o ficheiro, ou envia-o por WhatsApp.</p>
+            </details>
+            <details>
+                <summary>Não tenho ficheiro 3D. Podem criar a peça por mim?</summary>
+                <p>Podemos. Envia-nos fotos, desenhos ou uma descrição com as medidas e tratamos da modelação 3D antes de imprimir. O custo da modelação é incluído no orçamento.</p>
+            </details>
+            <details>
+                <summary>Fazem envios ou só levantamento em mão?</summary>
+                <p>Fazemos as duas coisas: levantamento em mão em Vila Nova de Famalicão (grátis) ou envio por correio para todo o país. O custo de envio é indicado no orçamento.</p>
+            </details>
+            <details>
+                <summary>Que materiais utilizam?</summary>
+                <p>Trabalhamos com PLA, PLA+, PETG, TPU (flexível) e ABS. Se não souberes qual escolher, diz-nos para que serve a peça e aconselhamos o material mais adequado.</p>
+            </details>
+            <details>
+                <summary>Como funciona o pagamento?</summary>
+                <p>Aceitamos MB WAY, transferência bancária e dinheiro no levantamento. Para encomendas personalizadas grandes, podemos pedir um sinal antes de começar a impressão.</p>
+            </details>
+            <details>
+                <summary>E se a peça vier com defeito?</summary>
+                <p>Falamos e resolvemos — reimprimimos ou devolvemos o valor. Nota: peças personalizadas feitas à tua medida não têm direito de livre resolução (devolução por arrependimento), conforme a lei, mas defeitos de fabrico são sempre da nossa responsabilidade.</p>
+            </details>
         </div>
     </div>
 </div>
@@ -598,12 +366,17 @@
 
 <!-- FOOTER -->
 <footer>
-    <img src="https://wxwdvixxcrduzneqjfwo.supabase.co/storage/v1/object/public/fotos_pecas/logo.png" class="footer-logo" alt="DS 3D PRINT">
+    <img src="/assets/logo.webp" width="58" height="54" class="footer-logo" loading="lazy" alt="DS 3D PRINT">
     <p class="footer-tagline">Você pensa, nós fazemos. 🔴 Vila Nova de Famalicão, Portugal.</p>
     <div class="footer-socials">
         <a href="https://wa.me/351911780404" target="_blank"><i class="fab fa-whatsapp"></i></a>
         <a href="https://www.instagram.com/ds_3dprint" target="_blank"><i class="fab fa-instagram"></i></a>
         <a href="tel:+351911780404"><i class="fas fa-phone-alt"></i></a>
+    </div>
+    <div class="footer-legal">
+        <a href="privacidade.html">Política de Privacidade</a>
+        <a href="termos.html">Termos e Condições</a>
+        <a href="https://www.livroreclamacoes.pt/inicio/" target="_blank" rel="noopener">Livro de Reclamações</a>
     </div>
     <p class="footer-copy">© 2026 DS 3D PRINT. Todos os direitos reservados.</p>
 </footer>
@@ -614,184 +387,6 @@
     <span class="wa-fab-text">Encomendar</span>
 </a>
 
-<script>
-const SB_URL = "https://wxwdvixxcrduzneqjfwo.supabase.co";
-const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind4d2R2aXh4Y3JkdXpuZXFqZndvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyMTg0MDEsImV4cCI6MjA4Nzc5NDQwMX0.WKs7b9PMec_AxbU2TThK_TdiyhN8pamiUFN1H2z36aM";
-const _supabase = supabase.createClient(SB_URL, SB_KEY);
-
-let allPecas = [];
-let catAtiva = 'Todas';
-
-// ── BANNER ──
-async function loadBanner() {
-    const { data } = await _supabase.from('config_site').select('*').eq('chave','banner').single();
-    if (data && data.ativo && data.valor) {
-        let s;
-        try { s = JSON.parse(data.valor); } catch(e) { s = { texto: data.valor }; }
-
-        const defaults = { velocidade: 18, tamanho: 14, fonte: "'DM Sans', sans-serif", corTexto: "#ffffff", corFundo: "#e8352a" };
-        const cfg = Object.assign({}, defaults, s);
-        const txt = cfg.texto || s;
-
-        const b = document.getElementById('site-banner');
-        b.style.display = 'block';
-        b.style.background = cfg.corFundo;
-        b.style.fontFamily = cfg.fonte;
-        b.style.fontSize = cfg.tamanho + 'px';
-        b.style.color = cfg.corTexto;
-        b.innerHTML = `
-            <div class="banner-track" style="animation-duration:${cfg.velocidade}s;">
-                <span>${txt}</span><span>${txt}</span><span>${txt}</span>
-                <span>${txt}</span><span>${txt}</span><span>${txt}</span>
-            </div>`;
-    }
-}
-
-// ── MATERIAIS FALLBACK ──
-const materiaisFallback = [
-    { nome: 'PLA', cor: '#4fc3f7', desc: 'Material base. Ideal para decoração, protótipos e peças gerais.' },
-    { nome: 'PLA+', cor: '#81c784', desc: 'Mais resistente que o PLA. Excelente acabamento e durabilidade.' },
-    { nome: 'PETG', cor: '#ffb74d', desc: 'Resistente ao calor e impacto. Perfeito para peças funcionais.' },
-    { nome: 'TPU', cor: '#f06292', desc: 'Material flexível. Ideal para protetores, juntas e acessórios.' },
-    { nome: 'ABS', cor: '#9575cd', desc: 'Alta resistência mecânica e ao calor. Para uso mais exigente.' },
-];
-
-async function loadMateriais() {
-    const { data } = await _supabase.from('filamentos').select('*');
-    const lista = (data && data.length > 0) ? data : materiaisFallback;
-    const grid = document.getElementById('materiais-grid');
-    grid.innerHTML = lista.map(m => `
-        <div class="mat-card">
-            <div class="mat-swatch" style="background:${m.cor || m.color || '#444'}"></div>
-            <div class="mat-name">${m.nome || m.name || m.tipo || 'Filamento'}</div>
-            <div class="mat-desc">${m.desc || m.descricao || m.description || 'Filamento de qualidade para impressão 3D.'}</div>
-        </div>`).join('');
-}
-
-// ── CATÁLOGO ──
-async function loadCatalogo() {
-    const { data } = await _supabase.from('pecas_portfolio').select('*').order('created_at', { ascending: false });
-    if (!data) return;
-    allPecas = data;
-    document.getElementById('stat-pecas').textContent = data.length + '+';
-
-    // Categorias
-    const cats = [...new Set(data.map(p => p.categoria || 'Geral'))].sort();
-    const pills = document.getElementById('cat-pills');
-    pills.innerHTML = `<button class="cat-pill active" onclick="setCat('Todas',this)">Todas</button>`;
-    cats.forEach(c => {
-        pills.innerHTML += `<button class="cat-pill" onclick="setCat('${c}',this)">${c}</button>`;
-    });
-
-    // Destaques
-    const dest = data.filter(p => p.destaque);
-    if (dest.length > 0) {
-        document.getElementById('destaque-section').style.display = 'block';
-        document.getElementById('destaque-row').innerHTML = dest.map(p => buildCard(p, true)).join('');
-    }
-
-    renderPecas();
-}
-
-function renderPecas() {
-    const termo = document.getElementById('search-input').value.toLowerCase();
-    const sort = document.getElementById('sort-select').value;
-    let list = allPecas.filter(p => {
-        const matchCat = catAtiva === 'Todas' || (p.categoria || 'Geral') === catAtiva;
-        const matchQ = p.nome_peca.toLowerCase().includes(termo);
-        return matchCat && matchQ;
-    });
-    if (sort === 'crescente') list.sort((a,b) => a.preco_sugerido - b.preco_sugerido);
-    else if (sort === 'decrescente') list.sort((a,b) => b.preco_sugerido - a.preco_sugerido);
-    const grid = document.getElementById('products-grid');
-    if (list.length === 0) {
-        grid.innerHTML = '<div class="empty-state"><i class="fas fa-search"></i><p>Nenhum produto encontrado.</p></div>';
-        return;
-    }
-    grid.innerHTML = list.map(p => buildCard(p, false)).join('');
-}
-
-function buildCard(p, small) {
-    const fotos = p.foto_url ? p.foto_url.split(',').map(u => u.trim()).filter(Boolean) : [];
-    const id = (small ? 'dest-' : '') + p.id;
-    const multiArrows = fotos.length > 1 ? `
-        <div class="card-arrows">
-            <button class="arrow-btn" onclick="slideCard('${id}',-1)"><i class="fas fa-chevron-left"></i></button>
-            <button class="arrow-btn" onclick="slideCard('${id}',1)"><i class="fas fa-chevron-right"></i></button>
-        </div>` : '';
-    return `
-    <div class="card">
-        <div class="card-img-wrap">
-            <div class="card-carousel" id="car-${id}">
-                ${fotos.map(url => `<img src="${url}" loading="lazy" alt="${p.nome_peca}">`).join('')}
-            </div>
-            ${multiArrows}
-            ${p.destaque ? '<div class="badge-destaque">⭐ Destaque</div>' : ''}
-        </div>
-        <div class="card-body">
-            <span class="card-cat">${p.categoria || 'Geral'}</span>
-            <div class="card-name">${p.nome_peca}</div>
-            <div class="card-price">${parseFloat(p.preco_sugerido).toFixed(2)}€</div>
-            <div class="card-order">
-                <input type="number" id="qty-${id}" value="1" min="1" class="qty-input">
-                <button class="btn-order" onclick="encomendar('${p.nome_peca.replace(/'/g,"\\'")}','${id}',${p.preco_sugerido})">
-                    <i class="fab fa-whatsapp"></i> Encomendar
-                </button>
-            </div>
-        </div>
-    </div>`;
-}
-
-function slideCard(id, dir) {
-    const car = document.getElementById('car-' + id);
-    if (!car) return;
-    car.scrollBy({ left: car.offsetWidth * dir, behavior: 'smooth' });
-}
-
-function encomendar(nome, id, preco) {
-    const qty = document.getElementById('qty-' + id)?.value || 1;
-    window.open(`https://wa.me/351911780404?text=Olá!+Quero+encomendar:%0A%0A🛠️ *${encodeURIComponent(nome)}*%0A🔢 Qtd: ${qty}%0A💰 Total: ${(qty*preco).toFixed(2)}€`, '_blank');
-}
-
-function setCat(cat, btn) {
-    document.querySelectorAll('.cat-pill').forEach(b => b.classList.remove('active'));
-    if (btn) btn.classList.add('active');
-    catAtiva = cat;
-    renderPecas();
-}
-
-// ── NAV MOBILE ──
-function toggleMenu() {
-    document.getElementById('mobile-menu').classList.toggle('open');
-}
-function closeMenu() {
-    document.getElementById('mobile-menu').classList.remove('open');
-}
-
-// ── WA FAB ──
-setTimeout(() => document.getElementById('wa-fab').classList.add('show'), 1800);
-
-// ── ACTIVE NAV ON SCROLL ──
-const sections = ['catalogo','como-funciona','materiais','contacto'];
-window.addEventListener('scroll', () => {
-    let cur = '';
-    sections.forEach(id => {
-        const el = document.getElementById(id);
-        if (el && window.scrollY >= el.offsetTop - 100) cur = id;
-    });
-    document.querySelectorAll('.nav-links a').forEach(a => {
-        a.classList.toggle('active', a.getAttribute('href') === '#' + cur);
-    });
-});
-
-// ── EVENTS ──
-document.getElementById('search-input').addEventListener('input', renderPecas);
-document.getElementById('sort-select').addEventListener('change', renderPecas);
-
-// ── INIT ──
-loadBanner();
-loadCatalogo();
-loadMateriais();
-</script>
+<script src="/assets/site.js"></script>
 </body>
 </html>

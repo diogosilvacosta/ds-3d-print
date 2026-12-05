@@ -1,0 +1,4 @@
+# Ficheiros que existem no repositorio mas NAO devem ficar publicos no site
+sql/
+*.sql
+*.md

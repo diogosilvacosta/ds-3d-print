@@ -1,0 +1,375 @@
+// DS 3D PRINT - script do site publico
+const SB_URL = "https://wxwdvixxcrduzneqjfwo.supabase.co";
+// Chave "anon": publica por natureza. A seguranca vem das regras (RLS) do Supabase.
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind4d2R2aXh4Y3JkdXpuZXFqZndvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyMTg0MDEsImV4cCI6MjA4Nzc5NDQwMX0.WKs7b9PMec_AxbU2TThK_TdiyhN8pamiUFN1H2z36aM";
+const WHATSAPP = "351911780404";
+// Se a biblioteca do Supabase (CDN) nao carregar, o site continua a funcionar sem catalogo
+const _supabase = (typeof supabase !== 'undefined') ? supabase.createClient(SB_URL, SB_KEY) : null;
+
+let allPecas = [];
+let catAtiva = 'Todas';
+
+// ── UTILITARIOS ──
+// Escapa texto antes de o meter no HTML (evita que um nome com aspas ou <...> parta a pagina)
+function esc(v) {
+    return String(v ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+// So aceita URLs http(s) para imagens
+function safeUrl(u) {
+    const s = String(u || '').trim();
+    return /^https?:\/\//i.test(s) ? s : '';
+}
+// So aceita cores CSS simples (#hex, rgb(), nomes)
+function safeColor(c, fallback) {
+    const s = String(c || '').trim();
+    return /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]+)$/i.test(s) ? s : fallback;
+}
+function euro(v) {
+    return (Number(v) || 0).toFixed(2).replace('.', ',') + '€';
+}
+function waLink(texto) {
+    return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
+}
+function limitarQtd(v) {
+    const n = parseInt(v, 10);
+    if (!Number.isFinite(n) || n < 1) return 1;
+    return Math.min(n, 999);
+}
+
+// ── BANNER ── (texto escrito por ti no painel admin)
+async function loadBanner() {
+    if (!_supabase) return;
+    try {
+        const { data } = await _supabase.from('config_site').select('*').eq('chave', 'banner').single();
+        if (!data || !data.ativo || !data.valor) return;
+        let s;
+        try { s = JSON.parse(data.valor); } catch (e) { s = { texto: data.valor }; }
+        if (typeof s !== 'object' || s === null) s = { texto: String(s) };
+
+        const defaults = { velocidade: 18, tamanho: 14, fonte: "'DM Sans', sans-serif", corTexto: "#ffffff", corFundo: "#e8352a" };
+        const cfg = Object.assign({}, defaults, s);
+        const txt = cfg.texto || '';
+        if (!txt) return;
+
+        const b = document.getElementById('site-banner');
+        b.style.display = 'block';
+        b.style.background = safeColor(cfg.corFundo, defaults.corFundo);
+        b.style.fontFamily = cfg.fonte;
+        b.style.fontSize = (Number(cfg.tamanho) || 14) + 'px';
+        b.style.color = safeColor(cfg.corTexto, defaults.corTexto);
+        const vel = Number(cfg.velocidade) || 18;
+        b.innerHTML = `<div class="banner-track" style="animation-duration:${vel}s;">${('<span>' + txt + '</span>').repeat(6)}</div>`;
+    } catch (e) {
+        console.warn('Banner indisponivel', e);
+    }
+}
+
+// ── MATERIAIS ──
+const materiaisFallback = [
+    { nome: 'PLA', cor: '#4fc3f7', desc: 'Material base. Ideal para decoração, protótipos e peças gerais.' },
+    { nome: 'PLA+', cor: '#81c784', desc: 'Mais resistente que o PLA. Excelente acabamento e durabilidade.' },
+    { nome: 'PETG', cor: '#ffb74d', desc: 'Resistente ao calor e impacto. Perfeito para peças funcionais.' },
+    { nome: 'TPU', cor: '#f06292', desc: 'Material flexível. Ideal para protetores, juntas e acessórios.' },
+    { nome: 'ABS', cor: '#9575cd', desc: 'Alta resistência mecânica e ao calor. Para uso mais exigente.' },
+];
+
+async function loadMateriais() {
+    let lista = materiaisFallback;
+    try {
+        if (!_supabase) throw new Error('sem supabase');
+        const { data } = await _supabase.from('filamentos').select('*');
+        if (data && data.length > 0) lista = data;
+    } catch (e) { /* fica o fallback */ }
+    document.getElementById('materiais-grid').innerHTML = lista.map(m => `
+        <div class="mat-card">
+            <div class="mat-swatch" style="background:${safeColor(m.cor || m.color, '#444')}"></div>
+            <div class="mat-name">${esc(m.nome || m.name || m.tipo || 'Filamento')}</div>
+            <div class="mat-desc">${esc(m.desc || m.descricao || m.description || 'Filamento de qualidade para impressão 3D.')}</div>
+        </div>`).join('');
+}
+
+// ── CATÁLOGO ──
+function erroCatalogo() {
+    document.getElementById('stat-pecas').textContent = '50+';
+    document.getElementById('products-grid').innerHTML = `
+        <div class="empty-state">
+            <i class="fas fa-plug-circle-exclamation"></i>
+            <p>Não conseguimos carregar o catálogo neste momento.<br>Fala connosco e enviamos-te as fotos e preços!</p>
+            <a class="btn-primary" href="${waLink('Olá! Gostava de ver o vosso catálogo.')}" target="_blank" rel="noopener">
+                <i class="fab fa-whatsapp"></i> Pedir catálogo no WhatsApp
+            </a>
+        </div>`;
+}
+
+async function loadCatalogo() {
+    let data, error;
+    try {
+        if (!_supabase) throw new Error('Biblioteca Supabase nao carregou');
+        ({ data, error } = await _supabase.from('pecas_portfolio').select('*').order('created_at', { ascending: false }));
+    } catch (e) { error = e; }
+    if (error || !Array.isArray(data)) {
+        console.error('Catalogo indisponivel', error);
+        erroCatalogo();
+        return;
+    }
+    allPecas = data;
+    document.getElementById('stat-pecas').textContent = data.length + '+';
+
+    // Categorias
+    const cats = [...new Set(data.map(p => p.categoria || 'Geral'))].sort();
+    document.getElementById('cat-pills').innerHTML =
+        `<button class="cat-pill active" data-cat="Todas">Todas</button>` +
+        cats.map(c => `<button class="cat-pill" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+
+    // Destaques
+    const dest = data.filter(p => p.destaque);
+    if (dest.length > 0) {
+        document.getElementById('destaque-section').style.display = 'block';
+        document.getElementById('destaque-row').innerHTML = dest.map(p => buildCard(p, true)).join('');
+    }
+
+    renderPecas();
+}
+
+function renderPecas() {
+    const termo = document.getElementById('search-input').value.toLowerCase().trim();
+    const sort = document.getElementById('sort-select').value;
+    let list = allPecas.filter(p => {
+        const matchCat = catAtiva === 'Todas' || (p.categoria || 'Geral') === catAtiva;
+        const matchQ = String(p.nome_peca || '').toLowerCase().includes(termo);
+        return matchCat && matchQ;
+    });
+    if (sort === 'crescente') list.sort((a, b) => (Number(a.preco_sugerido) || 0) - (Number(b.preco_sugerido) || 0));
+    else if (sort === 'decrescente') list.sort((a, b) => (Number(b.preco_sugerido) || 0) - (Number(a.preco_sugerido) || 0));
+    const grid = document.getElementById('products-grid');
+    if (list.length === 0) {
+        grid.innerHTML = '<div class="empty-state"><i class="fas fa-search"></i><p>Nenhum produto encontrado.</p></div>';
+        return;
+    }
+    grid.innerHTML = list.map(p => buildCard(p, false)).join('');
+}
+
+function buildCard(p, small) {
+    const fotos = String(p.foto_url || '').split(',').map(safeUrl).filter(Boolean);
+    const id = (small ? 'dest-' : '') + String(p.id).replace(/[^a-zA-Z0-9_-]/g, '');
+    const nome = esc(p.nome_peca || 'Peça');
+    const multiArrows = fotos.length > 1 ? `
+        <div class="card-arrows">
+            <button class="arrow-btn" data-slide="${id}" data-dir="-1" aria-label="Foto anterior"><i class="fas fa-chevron-left"></i></button>
+            <button class="arrow-btn" data-slide="${id}" data-dir="1" aria-label="Foto seguinte"><i class="fas fa-chevron-right"></i></button>
+        </div>` : '';
+    return `
+    <div class="card">
+        <div class="card-img-wrap">
+            <div class="card-carousel" id="car-${id}">
+                ${fotos.map(url => `<img src="${esc(url)}" loading="lazy" alt="${nome}">`).join('')}
+            </div>
+            ${multiArrows}
+            ${p.destaque ? '<div class="badge-destaque">⭐ Destaque</div>' : ''}
+        </div>
+        <div class="card-body">
+            <span class="card-cat">${esc(p.categoria || 'Geral')}</span>
+            <div class="card-name">${nome}</div>
+            <div class="card-price">${euro(p.preco_sugerido)}</div>
+            <div class="card-order">
+                <input type="number" id="qty-${id}" value="1" min="1" max="999" class="qty-input" aria-label="Quantidade">
+                <button class="btn-order" data-encomendar="${esc(p.id)}" data-qty="qty-${id}">
+                    <i class="fab fa-whatsapp"></i> Encomendar
+                </button>
+            </div>
+        </div>
+    </div>`;
+}
+
+function slideCard(id, dir) {
+    const car = document.getElementById('car-' + id);
+    if (car) car.scrollBy({ left: car.offsetWidth * dir, behavior: 'smooth' });
+}
+
+function encomendar(pecaId, qtyInputId) {
+    const p = allPecas.find(x => String(x.id) === String(pecaId));
+    if (!p) return;
+    const input = document.getElementById(qtyInputId);
+    const qty = limitarQtd(input && input.value);
+    if (input) input.value = qty;
+    const preco = Number(p.preco_sugerido) || 0;
+    const msg = `Olá! Quero encomendar:\n\n🛠️ *${p.nome_peca}*\n🔢 Qtd: ${qty}\n💰 Total: ${euro(qty * preco)}`;
+    window.open(waLink(msg), '_blank', 'noopener');
+}
+
+function setCat(cat, btn) {
+    document.querySelectorAll('.cat-pill').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    catAtiva = cat;
+    renderPecas();
+}
+
+// Cliques do catalogo (categorias, setas, encomendar) - sem onclick no HTML
+document.addEventListener('click', (ev) => {
+    const pill = ev.target.closest('.cat-pill[data-cat]');
+    if (pill) { setCat(pill.dataset.cat, pill); return; }
+    const seta = ev.target.closest('[data-slide]');
+    if (seta) { slideCard(seta.dataset.slide, Number(seta.dataset.dir)); return; }
+    const enc = ev.target.closest('[data-encomendar]');
+    if (enc) { encomendar(enc.dataset.encomendar, enc.dataset.qty); }
+});
+document.addEventListener('change', (ev) => {
+    if (ev.target.classList && ev.target.classList.contains('qty-input')) {
+        ev.target.value = limitarQtd(ev.target.value);
+    }
+});
+
+// ── FORMULÁRIO DE ORÇAMENTO ──
+const ORC_EXTENSOES = ['stl', 'obj', '3mf', 'step', 'stp', 'zip'];
+const ORC_MAX_MB = 50;
+const orcAbertoEm = Date.now();
+
+function orcFicheiroEscolhido() {
+    const input = document.getElementById('orc-file');
+    const label = document.getElementById('orc-file-label');
+    const texto = document.getElementById('orc-file-text');
+    const file = input.files[0];
+    if (!file) {
+        label.classList.remove('has-file');
+        texto.innerHTML = 'Anexa o teu ficheiro 3D (opcional)<br><small>STL, OBJ, 3MF, STEP ou ZIP — máx. 50 MB</small>';
+        return;
+    }
+    label.classList.add('has-file');
+    texto.innerHTML = `📎 ${esc(file.name)} <br><small>${(file.size / 1024 / 1024).toFixed(1)} MB — clica para trocar</small>`;
+}
+
+function orcFeedback(tipo, msg) {
+    const fb = document.getElementById('orc-feedback');
+    fb.className = 'orc-feedback ' + tipo;
+    fb.innerHTML = msg;
+}
+
+function orcLimpar() {
+    ['orc-nome', 'orc-contacto', 'orc-email', 'orc-desc'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('orc-qtd').value = 1;
+    document.getElementById('orc-rgpd').checked = false;
+    document.getElementById('orc-file').value = '';
+    orcFicheiroEscolhido();
+}
+
+async function submeterOrcamento() {
+    const nome = document.getElementById('orc-nome').value.trim().slice(0, 100);
+    const contacto = document.getElementById('orc-contacto').value.trim().slice(0, 30);
+    const email = document.getElementById('orc-email').value.trim().slice(0, 200);
+    const material = document.getElementById('orc-material').value;
+    const quantidade = Math.min(Math.max(parseInt(document.getElementById('orc-qtd').value, 10) || 1, 1), 10000);
+    const descricao = document.getElementById('orc-desc').value.trim().slice(0, 3000);
+    const rgpd = document.getElementById('orc-rgpd').checked;
+    const file = document.getElementById('orc-file').files[0];
+    const btn = document.getElementById('orc-btn');
+
+    // Anti-spam: campo escondido (so bots o preenchem) ou envio em menos de 3 segundos
+    const hp = document.getElementById('orc-website');
+    if ((hp && hp.value) || Date.now() - orcAbertoEm < 3000) {
+        orcFeedback('ok', '✅ <strong>Pedido enviado com sucesso!</strong>');
+        orcLimpar();
+        return;
+    }
+
+    if (!nome || !contacto || !descricao) {
+        orcFeedback('err', 'Preenche o nome, o telemóvel e a descrição da peça.');
+        return;
+    }
+    if (contacto.replace(/\D/g, '').length < 9) {
+        orcFeedback('err', 'Confirma o número de telemóvel (pelo menos 9 dígitos).');
+        return;
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        orcFeedback('err', 'O email não parece válido. Corrige-o ou deixa em branco.');
+        return;
+    }
+    if (!rgpd) {
+        orcFeedback('err', 'É preciso aceitares a Política de Privacidade para enviarmos o pedido.');
+        return;
+    }
+    let ext = null;
+    if (file) {
+        ext = file.name.split('.').pop().toLowerCase();
+        if (!ORC_EXTENSOES.includes(ext)) {
+            orcFeedback('err', 'Formato não suportado. Usa STL, OBJ, 3MF, STEP ou ZIP.');
+            return;
+        }
+        if (file.size > ORC_MAX_MB * 1024 * 1024) {
+            orcFeedback('err', `O ficheiro é maior que ${ORC_MAX_MB} MB. Comprime-o em ZIP ou envia por WhatsApp.`);
+            return;
+        }
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> A enviar...';
+
+    try {
+        if (!_supabase) throw new Error('Biblioteca Supabase nao carregou');
+        let ficheiroPath = null;
+        if (file) {
+            ficheiroPath = `pedidos/ped_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+            const { error: upError } = await _supabase.storage.from('orcamentos').upload(ficheiroPath, file);
+            if (upError) throw upError;
+        }
+
+        const { error: insError } = await _supabase.from('pedidos_orcamento').insert({
+            nome, contacto,
+            email: email || null,
+            material, quantidade, descricao,
+            ficheiro_path: ficheiroPath
+        });
+        if (insError) throw insError;
+
+        orcFeedback('ok', '✅ <strong>Pedido enviado com sucesso!</strong><br>Vamos analisar e respondemos em breve por WhatsApp' + (email ? ' ou email' : '') + '. Obrigado!');
+        btn.innerHTML = '<i class="fas fa-check"></i> Enviado';
+        orcLimpar();
+        setTimeout(() => { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> Enviar Pedido'; }, 4000);
+    } catch (e) {
+        console.error(e);
+        const resumo = `Olá! Quero pedir orçamento:\n\nNome: ${nome}\nMaterial: ${material}\nQtd: ${quantidade}\n\n${descricao}`;
+        orcFeedback('err', `Não foi possível enviar o pedido. Tenta novamente ou <a href="${waLink(resumo)}" target="_blank" rel="noopener" style="color:#fff;">envia por WhatsApp</a> (o texto já vai preenchido).`);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-paper-plane"></i> Enviar Pedido';
+    }
+}
+
+// ── NAV MOBILE ──
+function toggleMenu() {
+    document.getElementById('mobile-menu').classList.toggle('open');
+}
+function closeMenu() {
+    document.getElementById('mobile-menu').classList.remove('open');
+}
+
+// ── WA FAB ──
+setTimeout(() => document.getElementById('wa-fab').classList.add('show'), 1800);
+
+// ── ACTIVE NAV ON SCROLL ──
+const sections = ['catalogo', 'orcamento', 'como-funciona', 'materiais', 'faq', 'contacto'];
+let scrollTick = false;
+window.addEventListener('scroll', () => {
+    if (scrollTick) return;
+    scrollTick = true;
+    requestAnimationFrame(() => {
+        let cur = '';
+        sections.forEach(id => {
+            const el = document.getElementById(id);
+            if (el && window.scrollY >= el.offsetTop - 100) cur = id;
+        });
+        document.querySelectorAll('.nav-links a').forEach(a => {
+            a.classList.toggle('active', a.getAttribute('href') === '#' + cur);
+        });
+        scrollTick = false;
+    });
+}, { passive: true });
+
+// ── EVENTS ──
+document.getElementById('search-input').addEventListener('input', renderPecas);
+document.getElementById('sort-select').addEventListener('change', renderPecas);
+
+// ── INIT ──
+loadBanner();
+loadCatalogo();
+loadMateriais();

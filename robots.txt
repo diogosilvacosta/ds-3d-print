@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /ver/
+
+Sitemap: https://ds3dprint.com/sitemap.xml

@@ -4,8 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catálogo Oficial | DS 3D PRINT</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <style>
         @page { size: A4; margin: 0; }
         :root {
@@ -33,7 +38,7 @@
             justify-content: center;
             align-items: center;
             background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), 
-                        url('https://wxwdvixxcrduzneqjfwo.supabase.co/storage/v1/object/public/fotos_pecas/fundo.png');
+                        url('/assets/fundo.webp');
             background-size: cover;
             page-break-after: always;
         }
@@ -164,7 +169,7 @@
 
     <div class="print-container">
         <div class="capa">
-            <img src="https://wxwdvixxcrduzneqjfwo.supabase.co/storage/v1/object/public/fotos_pecas/logo.png" class="logo-capa">
+            <img src="/assets/logo.webp" class="logo-capa" alt="DS 3D PRINT">
             <div class="insta-capa">
                 <i class="fab fa-instagram"></i> ds_3dprint
             </div>
@@ -176,7 +181,7 @@
                 <tr>
                     <td>
                         <div class="header-content">
-                            <img src="https://wxwdvixxcrduzneqjfwo.supabase.co/storage/v1/object/public/fotos_pecas/logo.png" class="logo-pequena">
+                            <img src="/assets/logo.webp" class="logo-pequena" alt="DS 3D PRINT">
                             <h1 class="header-title">DS 3D PRINT</h1>
                         </div>
                     </td>
@@ -203,7 +208,7 @@
                 </div>
             </div>
             <div class="web-link">
-                ds-3d-print.vercel.app
+                ds3dprint.com
             </div>
         </div>
     </div>
@@ -213,30 +218,37 @@
         const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind4d2R2aXh4Y3JkdXpuZXFqZndvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyMTg0MDEsImV4cCI6MjA4Nzc5NDQwMX0.WKs7b9PMec_AxbU2TThK_TdiyhN8pamiUFN1H2z36aM";
         const _supabase = supabase.createClient(SB_URL, SB_KEY);
 
+        const esc = (v) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        const euro = (v) => (Number(v) || 0).toFixed(2).replace('.', ',') + '€';
+
         async function carregar() {
-            const { data } = await _supabase.from('pecas_portfolio').select('*')
+            const container = document.getElementById('dynamic-content');
+            const { data, error } = await _supabase.from('pecas_portfolio').select('*')
                 .order('categoria', { ascending: true })
                 .order('nome_peca', { ascending: true });
-            
-            const container = document.getElementById('dynamic-content');
+
+            if (error || !Array.isArray(data)) {
+                container.innerHTML = '<p style="text-align:center;padding:40px;color:#aaa;">Nao foi possivel carregar o catalogo. Verifica se o Supabase esta ativo e recarrega a pagina.</p>';
+                return;
+            }
+
             const categorias = [...new Set(data.map(p => p.categoria || 'Geral'))];
             let html = "";
 
             categorias.forEach(cat => {
-                html += `<div class="category-separator"><i class="fas fa-tag"></i> ${cat}</div>`;
+                html += `<div class="category-separator"><i class="fas fa-tag"></i> ${esc(cat)}</div>`;
                 html += `<div class="grid-container"><div class="grid">`;
-                
-                const pecas = data.filter(p => (p.categoria || 'Geral') === cat);
-                pecas.forEach(p => {
-                    const img = p.foto_url.split(',')[0].trim();
+
+                data.filter(p => (p.categoria || 'Geral') === cat).forEach(p => {
+                    const img = String(p.foto_url || '').split(',')[0].trim();
                     html += `
                         <div class="item">
-                            <img src="${img}">
-                            <div class="item-nome">${p.nome_peca}</div>
-                            <div class="item-preco">${p.preco_sugerido}€</div>
+                            ${/^https?:\/\//i.test(img) ? `<img src="${esc(img)}" alt="${esc(p.nome_peca)}">` : ''}
+                            <div class="item-nome">${esc(p.nome_peca)}</div>
+                            <div class="item-preco">${euro(p.preco_sugerido)}</div>
                         </div>`;
                 });
-                
+
                 html += `</div></div>`;
             });
             container.innerHTML = html;

@@ -278,7 +278,7 @@
             const path = `${codigo}/${crypto.randomUUID()}.glb`;
             const up = await adminSupabase.storage.from(BUCKET)
                 .upload(path, new Blob([convertido.glb], { type: "model/gltf-binary" }), { contentType: "model/gltf-binary", upsert: false });
-            if (up.error) { setStatus("Erro ao enviar: " + up.error.message + " (correste o setup-previsualizacoes.sql?)", true); $("gerarBtn").disabled = false; return; }
+            if (up.error) { setStatus("Erro ao enviar: " + up.error.message + " (correste o sql/01-supabase-tudo.sql?)", true); $("gerarBtn").disabled = false; return; }
 
             const dias = Number($("validade").value);
             const registo = {
@@ -327,7 +327,7 @@
         async function carregarLista() {
             const { data, error } = await adminSupabase.from("previsualizacoes").select("*").order("created_at", { ascending: false });
             if (error) {
-                $("lista").innerHTML = "<div class='field-note'>Ainda nao ha tabela de pre-visualizacoes. Corre o ficheiro setup-previsualizacoes.sql no Supabase (SQL Editor).</div>";
+                $("lista").innerHTML = "<div class='field-note'>Ainda nao ha tabela de pre-visualizacoes. Corre o ficheiro sql/01-supabase-tudo.sql no Supabase (SQL Editor).</div>";
                 return;
             }
             links = data || [];
