@@ -336,3 +336,17 @@ select u.email,
        exists (select 1 from public.admins a where a.email = lower(u.email)) as e_admin
   from auth.users u
  order by u.created_at;
+
+-- F. NOTAS INTERNAS DOS ARTIGOS (aplicado a 2026-12-05) ---------
+-- link do STL, escala e notas: so admins leem/escrevem, nunca o publico
+create table if not exists public.pecas_notas_internas (
+    peca_id uuid primary key references public.pecas_portfolio(id) on delete cascade,
+    link_stl text check (link_stl is null or char_length(link_stl) <= 1000),
+    escala text check (escala is null or char_length(escala) <= 50),
+    notas text check (notas is null or char_length(notas) <= 2000),
+    atualizado_em timestamptz not null default now()
+);
+alter table public.pecas_notas_internas enable row level security;
+drop policy if exists "notas_internas_admin" on public.pecas_notas_internas;
+create policy "notas_internas_admin" on public.pecas_notas_internas
+    for all to authenticated using (privado.is_admin()) with check (privado.is_admin());
