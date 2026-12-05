@@ -672,7 +672,7 @@ body.modal-aberto { overflow: hidden; }
 }
 .ticker-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--tk-fundo, #e8352a); box-shadow: 0 0 0 0 rgba(232,53,42,0.7); animation: aoVivo 1.6s infinite; }
 @keyframes aoVivo { 70% { box-shadow: 0 0 0 7px rgba(232,53,42,0); } 100% { box-shadow: 0 0 0 0 rgba(232,53,42,0); } }
-.ticker-janela { flex: 1; overflow: hidden; display: flex; align-items: center; }
+.ticker-janela { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: center; }
 .ticker-faixa { display: flex; width: max-content; animation: tickerCorre 30s linear infinite; }
 #site-banner:hover .ticker-faixa, #site-banner:focus-within .ticker-faixa { animation-play-state: paused; }
 .ticker-grupo { display: flex; }

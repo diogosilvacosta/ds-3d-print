@@ -634,7 +634,7 @@ input:checked + .slider:before {
     letter-spacing: 1.5px; text-transform: uppercase; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
 }
 .ticker-demo .ticker-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--tk-fundo, #e8352a); }
-.ticker-demo .ticker-janela { flex: 1; overflow: hidden; display: flex; align-items: center; }
+.ticker-demo .ticker-janela { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: center; }
 .ticker-demo .ticker-faixa { display: flex; width: max-content; animation: tickerCorre 30s linear infinite; }
 .ticker-demo .ticker-grupo { display: flex; }
 .ticker-demo .ticker-item { padding: 9px 0; display: inline-flex; align-items: center; }
