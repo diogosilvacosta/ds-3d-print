@@ -131,6 +131,10 @@ async function loadCatalogo() {
     }
 
     renderPecas();
+
+    // link partilhado para um produto (#produto-ID) abre logo a janela
+    const m = location.hash.match(/^#produto-(.+)$/);
+    if (m) abrirProduto(decodeURIComponent(m[1]));
 }
 
 function renderPecas() {
@@ -162,7 +166,7 @@ function buildCard(p, small) {
         </div>` : '';
     return `
     <div class="card">
-        <div class="card-img-wrap">
+        <div class="card-img-wrap" data-abrir="${esc(p.id)}">
             <div class="card-carousel" id="car-${id}">
                 ${fotos.map(url => `<img src="${esc(url)}" loading="lazy" alt="${nome}">`).join('')}
             </div>
@@ -171,7 +175,7 @@ function buildCard(p, small) {
         </div>
         <div class="card-body">
             <span class="card-cat">${esc(p.categoria || 'Geral')}</span>
-            <div class="card-name">${nome}</div>
+            <div class="card-name" data-abrir="${esc(p.id)}">${nome}</div>
             <div class="card-price">${euro(p.preco_sugerido)}</div>
             <div class="card-order">
                 <input type="number" id="qty-${id}" value="1" min="1" max="999" class="qty-input" aria-label="Quantidade">
@@ -212,6 +216,9 @@ document.addEventListener('click', (ev) => {
     if (pill) { setCat(pill.dataset.cat, pill); return; }
     const seta = ev.target.closest('[data-slide]');
     if (seta) { slideCard(seta.dataset.slide, Number(seta.dataset.dir)); return; }
+    const abrir = ev.target.closest('[data-abrir]');
+    if (abrir) { abrirProduto(abrir.dataset.abrir); return; }
+    if (ev.target.closest('[data-fechar]')) { fecharProduto(); return; }
     const enc = ev.target.closest('[data-encomendar]');
     if (enc) { encomendar(enc.dataset.encomendar, enc.dataset.qty); }
 });
@@ -220,6 +227,66 @@ document.addEventListener('change', (ev) => {
         ev.target.value = limitarQtd(ev.target.value);
     }
 });
+
+// ── JANELA DE PRODUTO ──
+let produtoAberto = null;
+let focoAntes = null;
+
+function abrirProduto(id) {
+    const p = allPecas.find(x => String(x.id) === String(id));
+    if (!p) return;
+    produtoAberto = p;
+    const fotos = String(p.foto_url || '').split(',').map(safeUrl).filter(Boolean);
+    const img = document.getElementById('pm-img');
+    img.src = fotos[0] || '/assets/logo.webp';
+    img.alt = p.nome_peca || '';
+    document.getElementById('pm-cat').textContent = p.categoria || 'Geral';
+    document.getElementById('pm-nome').textContent = p.nome_peca || 'Peça';
+    document.getElementById('pm-preco').textContent = euro(p.preco_sugerido);
+    document.getElementById('pm-qtd').value = 1;
+    const mini = document.getElementById('pm-miniaturas');
+    mini.innerHTML = fotos.length > 1 ? fotos.map((u, i) =>
+        `<button type="button" class="${i === 0 ? 'ativa' : ''}" data-foto="${esc(u)}" aria-label="Foto ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('') : '';
+    const modal = document.getElementById('produto-modal');
+    focoAntes = document.activeElement;
+    modal.hidden = false;
+    document.body.classList.add('modal-aberto');
+    modal.querySelector('.pm-fechar').focus();
+    try { history.replaceState(null, '', '#produto-' + p.id); } catch (e) {}
+}
+
+function fecharProduto() {
+    const modal = document.getElementById('produto-modal');
+    if (modal.hidden) return;
+    modal.hidden = true;
+    document.body.classList.remove('modal-aberto');
+    produtoAberto = null;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (focoAntes && focoAntes.focus) focoAntes.focus();
+}
+
+document.getElementById('pm-miniaturas').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-foto]');
+    if (!b) return;
+    document.getElementById('pm-img').src = b.dataset.foto;
+    document.querySelectorAll('#pm-miniaturas button').forEach(x => x.classList.toggle('ativa', x === b));
+});
+document.getElementById('pm-encomendar').addEventListener('click', () => {
+    if (produtoAberto) encomendar(produtoAberto.id, 'pm-qtd');
+});
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fecharProduto(); });
+
+// ── ANIMACOES AO FAZER SCROLL ──
+(function () {
+    if (!('IntersectionObserver' in window)) return;
+    document.documentElement.classList.add('js-anim');
+    const obs = new IntersectionObserver((entradas) => {
+        entradas.forEach(e => {
+            if (e.isIntersecting) { e.target.classList.add('visivel'); obs.unobserve(e.target); }
+        });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+})();
 
 // ── FORMULÁRIO DE ORÇAMENTO ──
 const ORC_EXTENSOES = ['stl', 'obj', '3mf', 'step', 'stp', 'zip'];

@@ -146,3 +146,48 @@ function normalizeKeywords(nome) {
         .split(/\s+/)
         .filter((token) => token.length >= 4);
 }
+
+
+// ── IMAGENS: compressao no browser antes de enviar ────────────
+// Converte para WebP (ou JPEG se o browser nao suportar), com o lado maior
+// limitado. Uma foto de 2-5 MB fica tipicamente com 80-200 KB.
+const IMG_MAX_LADO = 1400;
+const IMG_QUALIDADE = 0.82;
+const IMG_CACHE = "31536000"; // 1 ano: os nomes sao unicos, por isso podem ficar em cache
+
+async function comprimirImagem(blob, maxLado = IMG_MAX_LADO, qualidade = IMG_QUALIDADE) {
+    const bmp = await createImageBitmap(blob);
+    const escala = Math.min(1, maxLado / Math.max(bmp.width, bmp.height));
+    const w = Math.max(1, Math.round(bmp.width * escala));
+    const h = Math.max(1, Math.round(bmp.height * escala));
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bmp, 0, 0, w, h);
+    if (bmp.close) bmp.close();
+    const tentar = (tipo) => new Promise((ok) => canvas.toBlob(ok, tipo, qualidade));
+    let out = await tentar("image/webp");
+    let ext = "webp";
+    if (!out || out.type !== "image/webp") { out = await tentar("image/jpeg"); ext = "jpg"; }
+    // se por acaso ficar maior que o original, fica o original
+    if (blob.size && out.size >= blob.size) {
+        const extOrig = (blob.type || "").split("/")[1] || "jpg";
+        return { blob, ext: extOrig === "jpeg" ? "jpg" : extOrig, tipo: blob.type || "image/jpeg" };
+    }
+    return { blob: out, ext, tipo: out.type };
+}
+
+async function enviarFotoComprimida(blob, prefixo = "p") {
+    const c = await comprimirImagem(blob);
+    const name = `${prefixo}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${c.ext}`;
+    const { error } = await adminSupabase.storage.from("fotos_pecas")
+        .upload(name, c.blob, { contentType: c.tipo, cacheControl: IMG_CACHE, upsert: false });
+    if (error) throw error;
+    return { url: `${SB_URL}/storage/v1/object/public/fotos_pecas/${name}`, bytes: c.blob.size };
+}
+
+function formatBytes(n) {
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+    return Math.round(n / 1024) + " KB";
+}

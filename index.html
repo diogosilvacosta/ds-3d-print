@@ -64,6 +64,7 @@
     <div class="nav-links">
         <a href="#catalogo">Catálogo</a>
         <a href="#orcamento">Orçamento</a>
+        <a href="/personalizar/">Porta-chaves</a>
         <a href="#como-funciona">Como Funciona</a>
         <a href="#materiais">Materiais</a>
         <a href="#faq">FAQ</a>
@@ -79,6 +80,7 @@
 <div class="mobile-menu" id="mobile-menu">
     <a href="#catalogo" onclick="closeMenu()">🛒 Catálogo</a>
     <a href="#orcamento" onclick="closeMenu()">📐 Pedir Orçamento</a>
+    <a href="/personalizar/">🔑 Cria o teu porta-chaves</a>
     <a href="#como-funciona" onclick="closeMenu()">⚙️ Como Funciona</a>
     <a href="#materiais" onclick="closeMenu()">🧵 Materiais</a>
     <a href="#faq" onclick="closeMenu()">❓ FAQ</a>
@@ -98,39 +100,52 @@
     </div>
     <div class="hero-stats">
         <div class="stat"><span class="stat-num" id="stat-pecas">—</span><span class="stat-lbl">Peças no Catálogo</span></div>
-        <div class="stat"><span class="stat-num">100%</span><span class="stat-lbl">Personalizado</span></div>
-        <div class="stat"><span class="stat-num">⚡</span><span class="stat-lbl">Entrega Rápida</span></div>
+        <div class="stat"><span class="stat-num">1 m</span><span class="stat-lbl">Peças até 1 metro</span></div>
+        <div class="stat"><span class="stat-num">Multicor</span><span class="stat-lbl">Várias cores numa peça</span></div>
     </div>
+</section>
+
+<!-- PERSONALIZADOR -->
+<section class="promo-personalizar reveal" aria-label="Personalizador de porta-chaves">
+    <a href="/personalizar/" class="promo-card">
+        <div class="promo-icon"><i class="fas fa-key"></i></div>
+        <div class="promo-texto">
+            <span class="promo-tag">Novo · Experimenta já</span>
+            <h2>Cria o teu porta-chaves</h2>
+            <p>Escreve o nome, escolhe a letra e as cores e vê-o em 3D, em tamanho real, antes de encomendar.</p>
+        </div>
+        <span class="promo-cta">Começar <i class="fas fa-arrow-right"></i></span>
+    </a>
 </section>
 
 <!-- COMO FUNCIONA -->
 <div id="como-funciona">
     <div class="inner">
-        <div class="section-header">
+        <div class="section-header reveal">
             <span class="section-tag">Processo</span>
             <h2 class="section-title">COMO FUNCIONA</h2>
             <p class="section-sub">Em 4 passos simples tens a tua peça em mãos. Sem complicações.</p>
         </div>
         <div class="steps">
-            <div class="step">
+            <div class="step reveal">
                 <span class="step-num">01</span>
                 <div class="step-icon-wrap"><i class="fas fa-comment-dots step-icon"></i></div>
                 <h3>Diz o que queres</h3>
                 <p>Envia-nos a tua ideia por WhatsApp ou escolhe uma peça do catálogo. Peças personalizadas também são bem-vindas!</p>
             </div>
-            <div class="step">
+            <div class="step reveal">
                 <span class="step-num">02</span>
                 <div class="step-icon-wrap"><i class="fas fa-calculator step-icon"></i></div>
                 <h3>Recebe orçamento</h3>
                 <p>Calculamos o preço com base no tempo de impressão, material e acabamento. Resposta rápida, sem surpresas.</p>
             </div>
-            <div class="step">
+            <div class="step reveal">
                 <span class="step-num">03</span>
                 <div class="step-icon-wrap"><i class="fas fa-cube step-icon"></i></div>
                 <h3>Imprimimos para ti</h3>
                 <p>Usamos filamentos de qualidade e entregamos com cuidado. Podes levantar pessoalmente ou receber em casa.</p>
             </div>
-            <div class="step">
+            <div class="step reveal">
                 <span class="step-num">04</span>
                 <div class="step-icon-wrap"><i class="fas fa-heart step-icon"></i></div>
                 <h3>Aproveita!</h3>
@@ -143,7 +158,7 @@
 <!-- CATÁLOGO -->
 <div id="catalogo">
     <div class="section">
-        <div class="section-header">
+        <div class="section-header reveal">
             <span class="section-tag">Produtos</span>
             <h2 class="section-title">CATÁLOGO</h2>
             <p class="section-sub">Todas as peças disponíveis. Filtra, pesquisa e encomenda diretamente.</p>
@@ -183,13 +198,13 @@
 <!-- ORÇAMENTO -->
 <div id="orcamento">
     <div class="inner">
-        <div class="section-header">
+        <div class="section-header reveal">
             <span class="section-tag">Personalizado</span>
             <h2 class="section-title">PEDE O TEU ORÇAMENTO</h2>
             <p class="section-sub">Tens uma ideia ou um ficheiro 3D? Envia-nos os detalhes e respondemos com o preço. Sem compromisso.</p>
         </div>
         <div class="orc-grid">
-            <div class="orc-form" id="orc-form">
+            <div class="orc-form reveal" id="orc-form">
                 <div class="orc-row">
                     <div>
                         <label for="orc-nome">Nome *</label>
@@ -265,7 +280,7 @@
 <!-- MATERIAIS -->
 <div id="materiais">
     <div class="inner">
-        <div class="section-header">
+        <div class="section-header reveal">
             <span class="section-tag">Qualidade</span>
             <h2 class="section-title">OS NOSSOS MATERIAIS</h2>
             <p class="section-sub">Utilizamos filamentos de alta qualidade para garantir durabilidade e acabamento perfeito em cada peça.</p>
@@ -279,12 +294,12 @@
 <!-- FAQ -->
 <div id="faq">
     <div class="section">
-        <div class="section-header">
+        <div class="section-header reveal">
             <span class="section-tag">Dúvidas</span>
             <h2 class="section-title">PERGUNTAS FREQUENTES</h2>
             <p class="section-sub">As respostas às perguntas que nos fazem mais vezes.</p>
         </div>
-        <div class="faq-list">
+        <div class="faq-list reveal">
             <details>
                 <summary>Quanto tempo demora uma encomenda?</summary>
                 <p>Depende do tamanho e da quantidade de peças. A maioria das encomendas fica pronta em 2 a 5 dias úteis. Quando pedires orçamento, dizemos-te logo o prazo concreto.</p>
@@ -320,12 +335,12 @@
 <!-- CONTACTO -->
 <div id="contacto">
     <div class="section">
-        <div class="section-header">
+        <div class="section-header reveal">
             <span class="section-tag">Fala Connosco</span>
             <h2 class="section-title">CONTACTO</h2>
             <p class="section-sub">Estamos sempre disponíveis para responder às tuas dúvidas e aceitar novas encomendas.</p>
         </div>
-        <div class="contact-grid">
+        <div class="contact-grid reveal">
             <div class="contact-info">
                 <a href="https://wa.me/351911780404" class="contact-chip" target="_blank">
                     <i class="fab fa-whatsapp" style="color:#25D366"></i>
@@ -380,6 +395,28 @@
     </div>
     <p class="footer-copy">© 2026 DS 3D PRINT. Todos os direitos reservados.</p>
 </footer>
+
+<!-- JANELA DE PRODUTO -->
+<div class="produto-modal" id="produto-modal" role="dialog" aria-modal="true" aria-labelledby="pm-nome" hidden>
+    <div class="pm-fundo" data-fechar></div>
+    <div class="pm-caixa">
+        <button class="pm-fechar" data-fechar aria-label="Fechar"><i class="fas fa-xmark"></i></button>
+        <div class="pm-galeria">
+            <div class="pm-foto"><img id="pm-img" alt=""></div>
+            <div class="pm-miniaturas" id="pm-miniaturas"></div>
+        </div>
+        <div class="pm-info">
+            <span class="card-cat" id="pm-cat"></span>
+            <h3 id="pm-nome"></h3>
+            <div class="card-price" id="pm-preco"></div>
+            <p class="pm-nota">Feito por impressão 3D em Vila Nova de Famalicão. Queres noutra cor ou tamanho? Diz-nos na mensagem.</p>
+            <div class="card-order">
+                <input type="number" id="pm-qtd" value="1" min="1" max="999" class="qty-input" aria-label="Quantidade">
+                <button class="btn-order" id="pm-encomendar"><i class="fab fa-whatsapp"></i> Encomendar</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- WA FAB -->
 <a href="https://wa.me/351911780404" class="wa-fab" id="wa-fab" target="_blank">

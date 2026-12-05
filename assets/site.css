@@ -467,3 +467,83 @@ footer {
 
 .hero-logo { height: auto; }
 .nav-logo, .footer-logo { width: auto; }
+
+/* ─── ANIMACOES AO FAZER SCROLL ─── */
+.js-anim .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.7s ease, transform 0.7s cubic-bezier(.2,.7,.2,1); }
+.js-anim .reveal.visivel { opacity: 1; transform: none; }
+.js-anim .steps .step.reveal:nth-child(2) { transition-delay: 0.08s; }
+.js-anim .steps .step.reveal:nth-child(3) { transition-delay: 0.16s; }
+.js-anim .steps .step.reveal:nth-child(4) { transition-delay: 0.24s; }
+@media (prefers-reduced-motion: reduce) {
+    .js-anim .reveal { opacity: 1; transform: none; transition: none; }
+    .hero-logo { animation: none; }
+}
+
+/* ─── PROMO PERSONALIZADOR ─── */
+.promo-personalizar { max-width: 1200px; margin: -40px auto 0; padding: 0 24px 40px; position: relative; z-index: 2; }
+.promo-card {
+    display: flex; align-items: center; gap: 22px; text-decoration: none; color: var(--text);
+    background: linear-gradient(120deg, rgba(232,53,42,0.22), rgba(240,192,64,0.10) 60%, rgba(17,17,17,0.9));
+    border: 1px solid rgba(232,53,42,0.45); border-radius: 16px; padding: 22px 26px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45); transition: 0.25s; backdrop-filter: blur(8px);
+}
+.promo-card:hover { transform: translateY(-3px); border-color: var(--red); box-shadow: 0 24px 60px rgba(232,53,42,0.25); }
+.promo-icon {
+    width: 62px; height: 62px; flex-shrink: 0; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    background: var(--red); color: #fff; font-size: 1.6rem; box-shadow: 0 0 30px rgba(232,53,42,0.5);
+}
+.promo-texto { flex: 1; min-width: 0; }
+.promo-tag { font-size: 0.65rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); }
+.promo-texto h2 { font-family: var(--font-display); font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: 1px; line-height: 1.05; margin: 4px 0; }
+.promo-texto p { font-size: 0.85rem; color: rgba(255,255,255,0.7); line-height: 1.55; }
+.promo-cta {
+    flex-shrink: 0; background: #fff; color: #111; font-weight: 800; font-size: 0.8rem; text-transform: uppercase;
+    letter-spacing: 1px; padding: 12px 18px; border-radius: 10px; display: inline-flex; gap: 8px; align-items: center;
+}
+@media (max-width: 640px) {
+    .promo-card { flex-wrap: wrap; padding: 20px; }
+    .promo-cta { width: 100%; justify-content: center; }
+}
+
+/* ─── CARTOES CLICAVEIS ─── */
+.card [data-abrir] { cursor: zoom-in; }
+.card-name[data-abrir] { cursor: pointer; }
+.card-name[data-abrir]:hover { color: var(--red); }
+
+/* ─── JANELA DE PRODUTO ─── */
+.produto-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.produto-modal[hidden] { display: none; }
+.pm-fundo { position: absolute; inset: 0; background: rgba(0,0,0,0.78); backdrop-filter: blur(6px); animation: pmFade 0.2s ease; }
+.pm-caixa {
+    position: relative; width: min(960px, 100%); max-height: calc(100vh - 40px); overflow: auto;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    display: grid; grid-template-columns: 1.15fr 0.85fr; animation: pmEntrar 0.25s cubic-bezier(.2,.7,.2,1);
+}
+@keyframes pmFade { from { opacity: 0; } }
+@keyframes pmEntrar { from { opacity: 0; transform: translateY(20px) scale(0.98); } }
+.pm-fechar {
+    position: absolute; top: 12px; right: 12px; z-index: 2; width: 38px; height: 38px; border-radius: 50%;
+    border: none; background: rgba(0,0,0,0.6); color: #fff; font-size: 1.1rem; cursor: pointer;
+}
+.pm-fechar:hover { background: var(--red); }
+.pm-galeria { background: #fff; display: flex; flex-direction: column; }
+.pm-foto { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+.pm-foto img { width: 100%; height: 100%; object-fit: contain; }
+.pm-miniaturas { display: flex; gap: 8px; padding: 10px; overflow-x: auto; background: #f4f4f4; }
+.pm-miniaturas:empty { display: none; }
+.pm-miniaturas button { flex-shrink: 0; width: 60px; height: 60px; border-radius: 8px; border: 2px solid transparent; padding: 0; background: #fff; cursor: pointer; overflow: hidden; }
+.pm-miniaturas button.ativa { border-color: var(--red); }
+.pm-miniaturas img { width: 100%; height: 100%; object-fit: contain; }
+.pm-info { padding: 34px 28px; display: flex; flex-direction: column; gap: 14px; }
+.pm-info h3 { font-family: var(--font-display); font-size: 2rem; letter-spacing: 1px; line-height: 1.05; }
+.pm-info .card-price { font-size: 2.2rem; }
+.pm-nota { font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
+.pm-info .card-order { margin-top: auto; }
+.pm-info .btn-order { padding: 13px; font-size: 0.8rem; }
+@media (max-width: 720px) {
+    .pm-caixa { grid-template-columns: 1fr; }
+    .pm-info { padding: 22px 20px; }
+    .produto-modal { padding: 0; align-items: flex-end; }
+    .pm-caixa { border-radius: 18px 18px 0 0; max-height: 92vh; }
+}
+body.modal-aberto { overflow: hidden; }

@@ -149,6 +149,18 @@
         <div class="admin-card" style="margin-top: 18px;">
             <div class="card-head">
                 <div>
+                    <h3><i class="fas fa-compress"></i> Otimizar fotos do catalogo</h3>
+                    <p class="card-subtitle">Comprime as fotos antigas (WebP, max 1400 px). Ficam iguais a vista, mas ~20x mais leves: o site abre mais rapido e gasta muito menos trafego no Supabase.</p>
+                </div>
+            </div>
+            <button id="btn-otimizar" onclick="otimizarFotos()" class="btn-secondary">1. Otimizar fotos</button>
+            <button id="btn-apagar-originais" onclick="apagarOriginais()" class="btn-secondary hidden" style="margin-top: 10px;">2. Apagar as fotos originais pesadas</button>
+            <div id="otimizar-estado" class="field-note" style="margin-top: 10px;"></div>
+        </div>
+
+        <div class="admin-card" style="margin-top: 18px;">
+            <div class="card-head">
+                <div>
                     <h3>Gestao do Catalogo</h3>
                     <p class="card-subtitle">Destaca artigos, edita rapidamente ou remove pecas do portfolio.</p>
                 </div>
@@ -340,9 +352,9 @@
             try {
                 const urlsFinais = [...fotosUrlsExistentes];
                 for (const foto of fotosBlobs) {
-                    const name = `p_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
-                    await adminSupabase.storage.from("fotos_pecas").upload(name, foto);
-                    urlsFinais.push(`${SB_URL}/storage/v1/object/public/fotos_pecas/${name}`);
+                    // comprime antes de enviar (WebP, max 1400 px) - poupa muito trafego no Supabase
+                    const { url } = await enviarFotoComprimida(foto);
+                    urlsFinais.push(url);
                 }
 
                 const dados = {
@@ -443,7 +455,94 @@
             `).join("");
         }
 
-        setupAdminPage(carregarLista);
+        // ── OTIMIZAR FOTOS EXISTENTES ──
+        const FOTOS_PREFIXO = `${SB_URL}/storage/v1/object/public/fotos_pecas/`;
+        const CHAVE_ORIGINAIS = "ds_fotos_originais";
+
+        function lerOriginais() {
+            try { return JSON.parse(localStorage.getItem(CHAVE_ORIGINAIS) || "[]"); } catch (e) { return []; }
+        }
+        function mostrarBotaoApagar() {
+            const n = lerOriginais().length;
+            const btn = document.getElementById("btn-apagar-originais");
+            btn.classList.toggle("hidden", n === 0);
+            btn.innerText = `2. Apagar as ${n} fotos originais pesadas`;
+        }
+
+        async function otimizarFotos() {
+            const estado = document.getElementById("otimizar-estado");
+            const btn = document.getElementById("btn-otimizar");
+            if (!confirm("Comprimir as fotos antigas do catalogo? As originais ficam guardadas ate carregares no passo 2.")) return;
+            btn.disabled = true;
+            let antes = 0, depois = 0, feitas = 0, erros = 0;
+            const originais = lerOriginais();
+            const pecas = todasAsPecasAdmin.slice();
+            for (let i = 0; i < pecas.length; i++) {
+                const peca = pecas[i];
+                const urls = String(peca.foto_url || "").split(",").map((u) => u.trim()).filter(Boolean);
+                let mudou = false;
+                const novas = [];
+                for (const url of urls) {
+                    estado.innerText = `A tratar ${i + 1}/${pecas.length}: ${peca.nome_peca}... (${feitas} fotos otimizadas, ${formatBytes(antes - depois)} poupados)`;
+                    if (!url.startsWith(FOTOS_PREFIXO) || /\.webp($|\?)/i.test(url)) { novas.push(url); continue; }
+                    try {
+                        const resp = await fetch(url, { cache: "no-store" });
+                        if (!resp.ok) throw new Error("download " + resp.status);
+                        const blob = await resp.blob();
+                        if (blob.size < 200 * 1024) { novas.push(url); continue; } // ja e leve
+                        const r = await enviarFotoComprimida(blob, "o");
+                        if (r.bytes >= blob.size) { novas.push(url); continue; }
+                        antes += blob.size; depois += r.bytes; feitas++;
+                        novas.push(r.url);
+                        originais.push(decodeURIComponent(url.slice(FOTOS_PREFIXO.length).split("?")[0]));
+                        mudou = true;
+                    } catch (e) {
+                        console.error("Falhou", url, e);
+                        erros++;
+                        novas.push(url);
+                    }
+                }
+                if (mudou) {
+                    const { error } = await adminSupabase.from("pecas_portfolio").update({ foto_url: novas.join(",") }).eq("id", peca.id);
+                    if (error) { erros++; console.error(error); }
+                    localStorage.setItem(CHAVE_ORIGINAIS, JSON.stringify(originais));
+                }
+            }
+            estado.innerHTML = `<strong>Feito!</strong> ${feitas} fotos otimizadas: ${formatBytes(antes)} → ${formatBytes(depois)} (poupaste ${formatBytes(antes - depois)}).` +
+                (erros ? ` ${erros} fotos ficaram como estavam (ver consola).` : "") +
+                `<br>Confirma no site que as fotos estao bem e depois carrega no passo 2 para libertar espaco.`;
+            btn.disabled = false;
+            await carregarLista();
+            mostrarBotaoApagar();
+        }
+
+        async function apagarOriginais() {
+            const estado = document.getElementById("otimizar-estado");
+            // nunca apaga uma foto que ainda esteja a ser usada por algum artigo
+            const { data } = await adminSupabase.from("pecas_portfolio").select("foto_url");
+            const emUso = new Set();
+            (data || []).forEach((p) => String(p.foto_url || "").split(",").forEach((u) => {
+                u = u.trim();
+                if (u.startsWith(FOTOS_PREFIXO)) emUso.add(decodeURIComponent(u.slice(FOTOS_PREFIXO.length).split("?")[0]));
+            }));
+            const apagar = lerOriginais().filter((n) => !emUso.has(n));
+            if (!apagar.length) { localStorage.removeItem(CHAVE_ORIGINAIS); mostrarBotaoApagar(); return; }
+            if (!confirm(`Apagar definitivamente ${apagar.length} fotos originais (ja substituidas pelas versoes leves)? Isto nao se pode desfazer.`)) return;
+            let ok = 0;
+            for (let i = 0; i < apagar.length; i += 50) {
+                const lote = apagar.slice(i, i + 50);
+                const { error } = await adminSupabase.storage.from("fotos_pecas").remove(lote);
+                if (error) { alert("Erro ao apagar: " + error.message); break; }
+                ok += lote.length;
+                estado.innerText = `A apagar originais... ${ok}/${apagar.length}`;
+            }
+            const restantes = lerOriginais().filter((n) => !apagar.slice(0, ok).includes(n));
+            if (restantes.length) localStorage.setItem(CHAVE_ORIGINAIS, JSON.stringify(restantes)); else localStorage.removeItem(CHAVE_ORIGINAIS);
+            estado.innerText = `${ok} fotos originais apagadas.`;
+            mostrarBotaoApagar();
+        }
+
+        setupAdminPage(async () => { await carregarLista(); mostrarBotaoApagar(); });
     </script>
 </body>
 </html>
