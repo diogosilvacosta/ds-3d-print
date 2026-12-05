@@ -609,7 +609,7 @@ body.modal-aberto { overflow: hidden; }
 .hero2-stats dd { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
 
 /* o slogan "imprime-se" camada a camada, de baixo para cima */
-.js-anim .hero2-titulo .linha { clip-path: inset(100% 0 0 0); animation: imprimir 1.05s steps(14, end) forwards; }
+.js-anim .hero2-titulo .linha { clip-path: inset(100% -5% -15% -5%); animation: imprimir 1.05s steps(14, end) forwards; }
 .js-anim .hero2-titulo .linha:nth-child(2) { animation-delay: 0.9s; }
 .js-anim .hero2-titulo::after {
     content: ''; position: absolute; left: -4%; right: -4%; height: 3px; bottom: 0;
@@ -617,7 +617,7 @@ body.modal-aberto { overflow: hidden; }
     box-shadow: 0 0 18px 4px rgba(232,53,42,0.6);
     animation: bico 1.95s steps(28, end) forwards;
 }
-@keyframes imprimir { to { clip-path: inset(0 0 0 0); } }
+@keyframes imprimir { to { clip-path: inset(-30% -5% -15% -5%); } } /* margens negativas: os acentos (ê, ó) nao ficam cortados */
 @keyframes bico {
     0% { bottom: 50%; opacity: 1; }
     46% { bottom: 100%; opacity: 1; }
