@@ -693,3 +693,17 @@ body.modal-aberto { overflow: hidden; }
 .servico p { font-size: 0.85rem; color: rgba(255,255,255,0.6); line-height: 1.6; }
 @media (max-width: 900px) { .servicos-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .servicos-grid { grid-template-columns: 1fr; } .servico { padding: 22px 20px; } }
+
+/* ─── MAPA (CONTACTO) ─── */
+.contact-map.mapa { padding: 0; justify-content: flex-start; align-items: stretch; gap: 0; min-height: 0; }
+.mapa iframe { width: 100%; height: 260px; border: 0; display: block; filter: invert(0.9) hue-rotate(180deg) saturate(0.6) brightness(0.95); }
+.mapa-info { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+.mapa-info p { text-align: left; padding: 0; font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+.mapa-info strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 1rem; }
+.mapa-acoes { display: flex; gap: 10px; flex-wrap: wrap; }
+.mapa-link, .btn-opiniao { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; text-decoration: none; transition: 0.2s; }
+.mapa-link { border: 1px solid var(--border); color: var(--text); }
+.mapa-link:hover { border-color: var(--red); }
+.btn-opiniao { background: var(--gold); color: #111; }
+.btn-opiniao:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.contact-map.mapa i { font-size: inherit; color: inherit; }
