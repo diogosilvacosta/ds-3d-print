@@ -26,6 +26,27 @@ function safeColor(c, fallback) {
     const s = String(c || '').trim();
     return /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]+)$/i.test(s) ? s : fallback;
 }
+// Miniaturas: cada foto do catalogo tem uma versao pequena em fotos_pecas/min/<nome>.
+// Os cartoes usam a pequena; se ainda nao existir, a imagem volta sozinha para a grande.
+const FOTOS_BASE = SB_URL + '/storage/v1/object/public/fotos_pecas/';
+function miniatura(u) {
+    return (u.startsWith(FOTOS_BASE) && !u.startsWith(FOTOS_BASE + 'min/')) ? FOTOS_BASE + 'min/' + u.slice(FOTOS_BASE.length) : u;
+}
+function imgFoto(u, alt, carregarJa) {
+    const fonte = carregarJa ? `src="${esc(miniatura(u))}"` : `data-src="${esc(miniatura(u))}"`;
+    return `<img ${fonte} data-full="${esc(u)}" loading="lazy" decoding="async" alt="${alt}" onerror="if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}">`;
+}
+// as fotos 2, 3, 4... de cada artigo so descarregam quando o cliente passa para elas
+function carregarFotosCartao(car) {
+    if (!car || car.dataset.carregado) return;
+    car.dataset.carregado = '1';
+    car.querySelectorAll('img[data-src]').forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+}
+document.addEventListener('scroll', (ev) => {
+    const t = ev.target;
+    if (t && t.classList && t.classList.contains('card-carousel')) carregarFotosCartao(t);
+}, true);
+
 function euro(v) {
     return (Number(v) || 0).toFixed(2).replace('.', ',') + '€';
 }
@@ -173,7 +194,7 @@ function preencherMural(pecas) {
     if (fotos.length < 4) return;
     const colA = fotos.filter((_, i) => i % 2 === 0), colB = fotos.filter((_, i) => i % 2 === 1);
     const html = (lista) => {
-        const imgs = lista.map(f => `<img src="${esc(f.u)}" alt="" loading="lazy" decoding="async">`).join('');
+        const imgs = lista.map(f => imgFoto(f.u, '', true)).join('');
         return imgs + imgs; // duplicado para o ciclo ser continuo
     };
     document.getElementById('mural-a').innerHTML = html(colA);
@@ -211,7 +232,7 @@ function buildCard(p, small) {
     <div class="card">
         <div class="card-img-wrap" data-abrir="${esc(p.id)}">
             <div class="card-carousel" id="car-${id}">
-                ${fotos.map(url => `<img src="${esc(url)}" loading="lazy" alt="${nome}">`).join('')}
+                ${fotos.map((url, i) => imgFoto(url, nome, i === 0)).join('')}
             </div>
             ${multiArrows}
             ${p.destaque ? '<div class="badge-destaque">⭐ Destaque</div>' : ''}
@@ -232,7 +253,9 @@ function buildCard(p, small) {
 
 function slideCard(id, dir) {
     const car = document.getElementById('car-' + id);
-    if (car) car.scrollBy({ left: car.offsetWidth * dir, behavior: 'smooth' });
+    if (!car) return;
+    carregarFotosCartao(car);
+    car.scrollBy({ left: car.offsetWidth * dir, behavior: 'smooth' });
 }
 
 function encomendar(pecaId, qtyInputId) {
@@ -346,7 +369,7 @@ function abrirProduto(id) {
     document.getElementById('pm-qtd').value = 1;
     const mini = document.getElementById('pm-miniaturas');
     mini.innerHTML = fotos.length > 1 ? fotos.map((u, i) =>
-        `<button type="button" class="${i === 0 ? 'ativa' : ''}" data-foto="${esc(u)}" aria-label="Foto ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('') : '';
+        `<button type="button" class="${i === 0 ? 'ativa' : ''}" data-foto="${esc(u)}" aria-label="Foto ${i + 1}">${imgFoto(u, '', true)}</button>`).join('') : '';
     const modal = document.getElementById('produto-modal');
     focoAntes = document.activeElement;
     modal.hidden = false;

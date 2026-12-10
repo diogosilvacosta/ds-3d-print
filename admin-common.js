@@ -178,12 +178,25 @@ async function comprimirImagem(blob, maxLado = IMG_MAX_LADO, qualidade = IMG_QUA
     return { blob: out, ext, tipo: out.type };
 }
 
+// Miniatura (600 px) usada nos cartoes do site; fica em fotos_pecas/min/<mesmo nome>
+const MIN_LADO = 600;
+const MIN_QUALIDADE = 0.78;
+
+async function enviarMiniatura(blob, name) {
+    const m = await comprimirImagem(blob, MIN_LADO, MIN_QUALIDADE);
+    const { error } = await adminSupabase.storage.from("fotos_pecas")
+        .upload(`min/${name}`, m.blob, { contentType: m.tipo, cacheControl: IMG_CACHE, upsert: true });
+    if (error) throw error;
+    return m.blob.size;
+}
+
 async function enviarFotoComprimida(blob, prefixo = "p") {
     const c = await comprimirImagem(blob);
     const name = `${prefixo}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${c.ext}`;
     const { error } = await adminSupabase.storage.from("fotos_pecas")
         .upload(name, c.blob, { contentType: c.tipo, cacheControl: IMG_CACHE, upsert: false });
     if (error) throw error;
+    try { await enviarMiniatura(blob, name); } catch (e) { console.warn("Miniatura falhou", e); }
     return { url: `${SB_URL}/storage/v1/object/public/fotos_pecas/${name}`, bytes: c.blob.size };
 }
 

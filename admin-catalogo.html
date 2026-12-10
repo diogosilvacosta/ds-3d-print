@@ -155,6 +155,7 @@
             </div>
             <button id="btn-otimizar" onclick="otimizarFotos()" class="btn-secondary">1. Otimizar fotos</button>
             <button id="btn-apagar-originais" onclick="apagarOriginais()" class="btn-secondary hidden" style="margin-top: 10px;">2. Apagar as fotos originais pesadas</button>
+            <button id="btn-miniaturas" onclick="gerarMiniaturas()" class="btn-secondary" style="margin-top: 10px;">Gerar miniaturas em falta (para os cartoes do site)</button>
             <div id="otimizar-estado" class="field-note" style="margin-top: 10px;"></div>
         </div>
 
@@ -514,6 +515,35 @@
             btn.disabled = false;
             await carregarLista();
             mostrarBotaoApagar();
+        }
+
+        // ── MINIATURAS (versoes pequenas para os cartoes do site) ──
+        async function gerarMiniaturas() {
+            const estado = document.getElementById("otimizar-estado");
+            const btn = document.getElementById("btn-miniaturas");
+            btn.disabled = true;
+            const nomes = new Set();
+            todasAsPecasAdmin.forEach((p) => String(p.foto_url || "").split(",").forEach((u) => {
+                u = u.trim();
+                if (u.startsWith(FOTOS_PREFIXO) && !u.startsWith(FOTOS_PREFIXO + "min/")) nomes.add(decodeURIComponent(u.slice(FOTOS_PREFIXO.length).split("?")[0]));
+            }));
+            const lista = [...nomes];
+            let feitas = 0, jaTinha = 0, erros = 0, bytes = 0;
+            for (let i = 0; i < lista.length; i++) {
+                const nome = lista[i];
+                estado.innerText = `Miniaturas: ${i + 1}/${lista.length} (${feitas} criadas, ${jaTinha} ja existiam)`;
+                try {
+                    const existe = await fetch(FOTOS_PREFIXO + "min/" + encodeURI(nome), { method: "HEAD", cache: "no-store" });
+                    if (existe.ok) { jaTinha++; continue; }
+                    const resp = await fetch(FOTOS_PREFIXO + encodeURI(nome), { cache: "no-store" });
+                    if (!resp.ok) throw new Error("download " + resp.status);
+                    bytes += await enviarMiniatura(await resp.blob(), nome);
+                    feitas++;
+                } catch (e) { console.error("Miniatura falhou", nome, e); erros++; }
+            }
+            estado.innerHTML = `<strong>Miniaturas feitas!</strong> ${feitas} criadas (media ${feitas ? formatBytes(bytes / feitas) : "-"}), ${jaTinha} ja existiam` + (erros ? `, ${erros} com erro (ver consola).` : ".");
+            btn.disabled = false;
+            return { feitas, jaTinha, erros };
         }
 
         async function apagarOriginais() {
