@@ -267,9 +267,12 @@ function encomendar(pecaId, qtyInputId) {
     const preco = Number(p.preco_sugerido) || 0;
     const codigo = novoCodigo();
     const link = `https://ds3dprint.com/#produto-${p.id}`;
-    const msg = `Olá! Quero encomendar:\n\n🛠️ *${p.nome_peca}*\n🔢 Qtd: ${qty}\n💰 Total: ${euro(qty * preco)}\n🔗 ${link}\n\n(código ${codigo})`;
+    const stand = noStand();
+    const msg = stand
+        ? `Olá! Estou no vosso stand do Mercado de Natal e quero encomendar:\n\n🛠️ *${p.nome_peca}*\n🔢 Qtd: ${qty}\n💰 Total: ${euro(qty * preco)}\n🔗 ${link}\n\n📍 Levanto: no stand / em casa (apaga o que não interessa)\n\n(código ${codigo})`
+        : `Olá! Quero encomendar:\n\n🛠️ *${p.nome_peca}*\n🔢 Qtd: ${qty}\n💰 Total: ${euro(qty * preco)}\n🔗 ${link}\n\n(código ${codigo})`;
     window.open(waLink(msg), '_blank', 'noopener');
-    registarEncomenda(p.id, qty, codigo);
+    registarEncomenda(p.id, qty, codigo, stand ? 'stand' : 'site');
 }
 
 // codigo curto para ligar a mensagem do WhatsApp ao registo da encomenda (sem 0/O/1/I para nao confundir)
@@ -281,9 +284,9 @@ function novoCodigo() {
 }
 
 // guarda a encomenda no sistema (cria o cartao no Notion e avisa no Telegram); nunca bloqueia o cliente
-function registarEncomenda(pecaId, quantidade, codigo) {
+function registarEncomenda(pecaId, quantidade, codigo, origem) {
     if (!_supabase) return;
-    _supabase.from('encomendas_site').insert({ peca_id: pecaId, quantidade, codigo })
+    _supabase.from('encomendas_site').insert({ peca_id: pecaId, quantidade, codigo, origem: origem || 'site' })
         .then(({ error }) => { if (error) console.warn('Registo da encomenda falhou', error.message); });
 }
 
@@ -564,3 +567,30 @@ loadBanner();
 loadCatalogo();
 loadReels();
 loadMateriais();
+
+
+// ─── STAND DE NATAL ───
+// Quem le o QR do stand chega a /natal (-> /?origem=stand#catalogo). Guardamos isso
+// durante 12 horas para as encomendas ficarem marcadas como "stand".
+function noStand() {
+    try {
+        const t = Number(localStorage.getItem('ds_stand') || 0);
+        return t && Date.now() - t < 12 * 3600 * 1000;
+    } catch (e) { return false; }
+}
+(function iniciarStand() {
+    const q = new URLSearchParams(location.search);
+    if (q.get('origem') === 'stand') {
+        try { localStorage.setItem('ds_stand', String(Date.now())); } catch (e) {}
+        history.replaceState(null, '', location.pathname + location.hash);
+    }
+    if (!noStand()) return;
+    const faixa = document.createElement('div');
+    faixa.className = 'faixa-stand';
+    faixa.innerHTML = '<span class="faixa-stand-icone" aria-hidden="true">🎄</span>'
+        + '<p><strong>Estás no nosso stand do Mercado de Natal.</strong> Escolhe a peça, carrega em <em>Encomendar</em> e envia a mensagem: levantas aqui no stand ou entregamos em casa.</p>'
+        + '<button type="button" aria-label="Fechar aviso">×</button>';
+    faixa.querySelector('button').onclick = () => faixa.remove();
+    const cat = document.getElementById('catalogo');
+    if (cat) cat.insertBefore(faixa, cat.firstChild);
+})();

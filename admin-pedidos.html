@@ -72,6 +72,17 @@
 
         <div id="stats-pedidos" class="stats-grid" style="margin-bottom: 18px;"></div>
 
+        <div class="admin-card opiniao-card">
+            <h3><i class="fab fa-google"></i> Pedir opinião no Google</h3>
+            <p class="card-subtitle">Para qualquer cliente, mesmo os que encomendaram pelo Instagram ou WhatsApp. Abre o WhatsApp com a mensagem pronta e o link para avaliar.</p>
+            <div class="opiniao-linha">
+                <input type="text" id="op-nome" placeholder="Nome (opcional)" maxlength="60">
+                <input type="tel" id="op-tel" placeholder="Telemóvel, ex.: 912 345 678" maxlength="30">
+                <button class="mini-btn btn-edit" onclick="pedirOpiniaoManual()"><i class="fab fa-whatsapp"></i> Pedir opinião</button>
+            </div>
+            <div class="field-note" id="op-aviso"></div>
+        </div>
+
         <div class="admin-card">
             <div class="filtros-pedidos" id="filtros-pedidos">
                 <button class="mini-btn btn-secondary" data-filtro="todos" onclick="setFiltro('todos', this)">Todos</button>
@@ -84,6 +95,12 @@
         </div>
     </div>
 
+    <style>
+        .opiniao-card { margin-bottom: 18px; }
+        .opiniao-card h3 { margin: 0 0 6px; }
+        .opiniao-linha { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+        .opiniao-linha input { flex: 1 1 180px; min-width: 0; }
+    </style>
     <script src="admin-common.js"></script>
     <script>
         wireLoginEnter();
@@ -138,12 +155,53 @@
             `;
         }
 
-        function whatsappLink(contacto, nome) {
+        function numeroWhatsapp(contacto) {
             const digits = String(contacto || "").replace(/[^\d+]/g, "");
-            if (digits.length < 9) return "";
-            const num = digits.startsWith("+") ? digits.slice(1) : (digits.startsWith("351") ? digits : "351" + digits);
+            if (digits.replace("+", "").length < 9) return "";
+            return digits.startsWith("+") ? digits.slice(1) : (digits.startsWith("00") ? digits.slice(2) : (digits.startsWith("351") ? digits : "351" + digits));
+        }
+
+        function whatsappLink(contacto, nome) {
+            const num = numeroWhatsapp(contacto);
+            if (!num) return "";
             const msg = encodeURIComponent(`Ola ${nome || ""}! Recebemos o teu pedido de orcamento na DS 3D PRINT.`);
             return `https://wa.me/${num}?text=${msg}`;
+        }
+
+        // ─── Pedir opinião no Google ───
+        const LINK_AVALIACAO = "https://g.page/r/Caa63r_Gu1qdEBM/review";
+
+        function mensagemOpiniao(nome) {
+            const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
+            return `Olá${primeiro ? " " + primeiro : ""}! 😊 Obrigado por escolheres a DS 3D PRINT.\n\n`
+                + `Se gostaste da tua peça, podes deixar-nos uma avaliação no Google? Demora 30 segundos e ajuda muito um negócio pequeno como o nosso ⭐\n\n`
+                + `${LINK_AVALIACAO}\n\nObrigado!\nDiogo, DS 3D PRINT`;
+        }
+
+        function linkOpiniao(contacto, nome) {
+            const num = numeroWhatsapp(contacto);
+            return num ? `https://wa.me/${num}?text=${encodeURIComponent(mensagemOpiniao(nome))}` : "";
+        }
+
+        function pedirOpiniaoManual() {
+            const aviso = document.getElementById("op-aviso");
+            const link = linkOpiniao(document.getElementById("op-tel").value, document.getElementById("op-nome").value);
+            if (!link) { aviso.textContent = "Escreve um número de telemóvel válido."; return; }
+            aviso.textContent = "";
+            window.open(link, "_blank", "noopener");
+            document.getElementById("op-tel").value = "";
+            document.getElementById("op-nome").value = "";
+        }
+
+        async function pedirOpiniao(id) {
+            const p = todosPedidos.find(x => String(x.id) === String(id));
+            if (!p) return;
+            const link = linkOpiniao(p.contacto, p.nome);
+            if (!link) return;
+            window.open(link, "_blank", "noopener");
+            const { error } = await adminSupabase.from("pedidos_orcamento")
+                .update({ opiniao_pedida_em: new Date().toISOString() }).eq("id", id);
+            if (!error) { p.opiniao_pedida_em = new Date().toISOString(); renderPedidos(); }
         }
 
         function renderPedidos() {
@@ -177,6 +235,9 @@
                     <div class="pedido-actions">
                         ${p.ficheiro_path ? `<button class="mini-btn btn-edit" onclick="descarregarFicheiro('${esc(p.ficheiro_path)}')"><i class="fas fa-download"></i> Ficheiro 3D</button>` : "<span class='pedido-data'>Sem ficheiro</span>"}
                         ${wa ? `<a class="mini-btn btn-destaque-off" href="${wa}" target="_blank" style="text-decoration:none;"><i class="fab fa-whatsapp"></i> Responder</a>` : ""}
+                        ${wa ? (p.opiniao_pedida_em
+                            ? `<button class="mini-btn btn-destaque-off" onclick="pedirOpiniao('${p.id}')" title="Enviar outra vez"><i class="fas fa-check"></i> Opinião pedida a ${new Date(p.opiniao_pedida_em).toLocaleDateString("pt-PT")}</button>`
+                            : `<button class="mini-btn ${p.estado === "concluido" ? "btn-edit" : "btn-destaque-off"}" onclick="pedirOpiniao('${p.id}')"><i class="fas fa-star"></i> Pedir opinião</button>`) : ""}
                         <select class="estado-select" onchange="mudarEstado('${p.id}', this.value)">
                             ${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${(p.estado || "novo") === k ? "selected" : ""}>${v.label}</option>`).join("")}
                         </select>
