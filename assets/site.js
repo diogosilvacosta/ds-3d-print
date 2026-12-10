@@ -242,8 +242,26 @@ function encomendar(pecaId, qtyInputId) {
     const qty = limitarQtd(input && input.value);
     if (input) input.value = qty;
     const preco = Number(p.preco_sugerido) || 0;
-    const msg = `Olá! Quero encomendar:\n\n🛠️ *${p.nome_peca}*\n🔢 Qtd: ${qty}\n💰 Total: ${euro(qty * preco)}`;
+    const codigo = novoCodigo();
+    const link = `https://ds3dprint.com/#produto-${p.id}`;
+    const msg = `Olá! Quero encomendar:\n\n🛠️ *${p.nome_peca}*\n🔢 Qtd: ${qty}\n💰 Total: ${euro(qty * preco)}\n🔗 ${link}\n\n(código ${codigo})`;
     window.open(waLink(msg), '_blank', 'noopener');
+    registarEncomenda(p.id, qty, codigo);
+}
+
+// codigo curto para ligar a mensagem do WhatsApp ao registo da encomenda (sem 0/O/1/I para nao confundir)
+function novoCodigo() {
+    const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const n = new Uint32Array(5);
+    (window.crypto || {}).getRandomValues ? crypto.getRandomValues(n) : n.forEach((_, i) => n[i] = Math.random() * 1e9);
+    return Array.from(n, x => letras[x % letras.length]).join('');
+}
+
+// guarda a encomenda no sistema (cria o cartao no Notion e avisa no Telegram); nunca bloqueia o cliente
+function registarEncomenda(pecaId, quantidade, codigo) {
+    if (!_supabase) return;
+    _supabase.from('encomendas_site').insert({ peca_id: pecaId, quantidade, codigo })
+        .then(({ error }) => { if (error) console.warn('Registo da encomenda falhou', error.message); });
 }
 
 function setCat(cat, btn) {
