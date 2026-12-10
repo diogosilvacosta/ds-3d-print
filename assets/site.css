@@ -715,6 +715,7 @@ body.modal-aberto { overflow: hidden; }
     background: linear-gradient(90deg, rgba(232,53,42,0.16), rgba(240,192,64,0.10));
     border: 1px solid rgba(240,192,64,0.35); border-radius: var(--radius);
     color: var(--text); font-size: 0.95rem; line-height: 1.45;
+    scroll-margin-top: calc(var(--nav-h) + 12px);
 }
 .faixa-stand p { margin: 0; flex: 1; }
 .faixa-stand strong { color: var(--gold); }

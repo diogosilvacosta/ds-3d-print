@@ -580,7 +580,8 @@ function noStand() {
 }
 (function iniciarStand() {
     const q = new URLSearchParams(location.search);
-    if (q.get('origem') === 'stand') {
+    const veioDoQr = q.get('origem') === 'stand';
+    if (veioDoQr) {
         try { localStorage.setItem('ds_stand', String(Date.now())); } catch (e) {}
         history.replaceState(null, '', location.pathname + location.hash);
     }
@@ -593,4 +594,6 @@ function noStand() {
     faixa.querySelector('button').onclick = () => faixa.remove();
     const cat = document.getElementById('catalogo');
     if (cat) cat.insertBefore(faixa, cat.firstChild);
+    // as fotos de cima carregam depois e empurram a pagina: voltar a apontar ao catalogo
+    if (veioDoQr) setTimeout(() => faixa.scrollIntoView({ behavior: 'smooth', block: 'start' }), 1200);
 })();
