@@ -229,7 +229,9 @@
         async function mudarEstadoEncomenda(id, estado) {
             if (estado === "cancelada" && !confirm("Cancelar esta encomenda?")) return;
             const agora = new Date().toISOString();
-            const extra = estado === "confirmada" ? { confirmada_em: agora } : estado === "sinal_pago" ? { sinal_pago_em: agora } : {};
+            const e = todasEncomendas.find(x => String(x.id) === String(id));
+            const sinal = e && e.sinal_valor != null ? Number(e.sinal_valor) : Math.ceil(Number((e && e.total) || 0) * 0.5);
+            const extra = estado === "confirmada" ? { confirmada_em: agora } : estado === "sinal_pago" ? { sinal_pago_em: agora, sinal_valor: sinal } : {};
             const { error } = await adminSupabase.from("encomendas_site").update({ estado, ...extra }).eq("id", id);
             if (error) { alert("Erro ao atualizar a encomenda."); return; }
             await carregarEncomendas();

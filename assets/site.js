@@ -308,7 +308,7 @@ function pedirContacto(p, qty) {
         const nome = dlg.querySelector('#dc-nome').value.trim();
         const tel = dlg.querySelector('#dc-tel').value.trim();
         if (nome.length < 2) { dlg.querySelector('#dc-erro').textContent = 'Escreve o teu nome.'; dlg.querySelector('#dc-nome').focus(); return; }
-        if (!telemovelValido(tel)) { dlg.querySelector('#dc-erro').textContent = 'Esse número não parece válido. Escreve o teu telemóvel (ex.: 912 345 678).'; dlg.querySelector('#dc-tel').focus(); return; }
+        if (!telemovelValido(tel)) { dlg.querySelector('#dc-erro').textContent = 'Esse número não parece válido. Escreve o teu telemóvel verdadeiro (9 dígitos, começa por 9).'; dlg.querySelector('#dc-tel').focus(); return; }
         try { localStorage.setItem('ds_cliente', JSON.stringify({ nome, tel })); } catch (err) {}
         fecharContacto();
         abrirWhatsappEncomenda(p, qty, nome, tel);
