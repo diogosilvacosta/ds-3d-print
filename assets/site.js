@@ -288,6 +288,7 @@ function pedirContacto(p, qty) {
                 <label>Telemóvel<input type="tel" id="dc-tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="9XX XXX XXX" required></label>
                 <p class="dc-erro" id="dc-erro" role="alert"></p>
                 <button type="submit" class="btn-order dc-enviar"><i class="fab fa-whatsapp"></i> Continuar no WhatsApp</button>
+                <p class="dc-sinal" id="dc-sinal"></p>
                 <p class="dc-nota">Usamos o contacto só para falar contigo sobre esta encomenda.</p>
             </form>`;
         document.body.appendChild(dlg);
@@ -299,14 +300,15 @@ function pedirContacto(p, qty) {
     dlg.querySelector('#dc-nome').value = guardado.nome || '';
     dlg.querySelector('#dc-tel').value = guardado.tel || '';
     dlg.querySelector('#dc-erro').textContent = '';
-    dlg.querySelector('#dc-artigo').textContent = `${p.nome_peca} · ${qty} un. · ${euro(qty * (Number(p.preco_sugerido) || 0))}`;
+    const totalArt = qty * (Number(p.preco_sugerido) || 0);
+    dlg.querySelector('#dc-artigo').textContent = `${p.nome_peca} · ${qty} un. · ${euro(totalArt)}`;
+    dlg.querySelector('#dc-sinal').innerHTML = `<i class="fas fa-circle-info"></i> Depois de confirmarmos contigo, pedimos um sinal de 50% (${euro(Math.ceil(totalArt * 0.5))}) por MB Way para começarmos a tua peça.`;
     dlg.querySelector('form').onsubmit = e => {
         e.preventDefault();
         const nome = dlg.querySelector('#dc-nome').value.trim();
         const tel = dlg.querySelector('#dc-tel').value.trim();
-        const digitos = tel.replace(/\D/g, '');
         if (nome.length < 2) { dlg.querySelector('#dc-erro').textContent = 'Escreve o teu nome.'; dlg.querySelector('#dc-nome').focus(); return; }
-        if (digitos.length < 9 || digitos.length > 15) { dlg.querySelector('#dc-erro').textContent = 'Escreve um telemóvel válido (9 dígitos).'; dlg.querySelector('#dc-tel').focus(); return; }
+        if (!telemovelValido(tel)) { dlg.querySelector('#dc-erro').textContent = 'Esse número não parece válido. Escreve o teu telemóvel (ex.: 912 345 678).'; dlg.querySelector('#dc-tel').focus(); return; }
         try { localStorage.setItem('ds_cliente', JSON.stringify({ nome, tel })); } catch (err) {}
         fecharContacto();
         abrirWhatsappEncomenda(p, qty, nome, tel);
@@ -314,6 +316,17 @@ function pedirContacto(p, qty) {
     dlg.hidden = false;
     document.body.classList.add('dc-aberto');
     setTimeout(() => dlg.querySelector(guardado.nome ? '.dc-enviar' : '#dc-nome').focus(), 50);
+}
+
+// mesmas regras que a base de dados (privado.telemovel_valido)
+function telemovelValido(t) {
+    let d = String(t || '').replace(/[^0-9+]/g, '');
+    if (d.startsWith('00')) d = '+' + d.slice(2);
+    if (d.startsWith('+351')) d = d.slice(4);
+    if (d.startsWith('+')) return d.length >= 9 && d.length <= 16;
+    if (!/^9[1236]\d{7}$/.test(d)) return false;
+    if (/^9[1236](\d)\1{6}$/.test(d)) return false;
+    return !['912345678','923456789','912345679','987654321','913456789','961234567','931234567','921234567','911234567'].includes(d);
 }
 
 function fecharContacto() {
@@ -328,8 +341,8 @@ function abrirWhatsappEncomenda(p, qty, nome, tel) {
     const link = `https://ds3dprint.com/#produto-${p.id}`;
     const stand = noStand();
     const msg = stand
-        ? `Olá! Sou ${nome}, estou no vosso stand do Mercado de Natal e quero encomendar:\n\n🛠️ *${p.nome_peca}*\n🔢 Qtd: ${qty}\n💰 Total: ${euro(qty * preco)}\n🔗 ${link}\n\n📍 Levanto: no stand / em casa (apaga o que não interessa)\n\n(código ${codigo})`
-        : `Olá! Sou ${nome} e quero encomendar:\n\n🛠️ *${p.nome_peca}*\n🔢 Qtd: ${qty}\n💰 Total: ${euro(qty * preco)}\n🔗 ${link}\n\n(código ${codigo})`;
+        ? `Olá! Sou ${nome}, estou no vosso stand do Mercado de Natal e quero encomendar:\n\n🛠️ *${p.nome_peca}*\n🔢 Qtd: ${qty}\n💰 Total: ${euro(qty * preco)}\n💳 Sinal (50%): ${euro(Math.ceil(qty * preco * 0.5))}\n🔗 ${link}\n\n📍 Levanto: no stand / em casa (apaga o que não interessa)\n\n(código ${codigo})`
+        : `Olá! Sou ${nome} e quero encomendar:\n\n🛠️ *${p.nome_peca}*\n🔢 Qtd: ${qty}\n💰 Total: ${euro(qty * preco)}\n💳 Sinal (50%): ${euro(Math.ceil(qty * preco * 0.5))}\n🔗 ${link}\n\n(código ${codigo})`;
     // registar primeiro (guarda o contacto) e abrir o WhatsApp no mesmo clique
     registarEncomenda(p.id, qty, codigo, stand ? 'stand' : 'site', nome, tel);
     window.open(waLink(msg), '_blank', 'noopener');

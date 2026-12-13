@@ -74,7 +74,7 @@
 
         <div class="admin-card encomendas-card">
             <h3><i class="fab fa-whatsapp"></i> Encomendas pelo botão "Encomendar"</h3>
-            <p class="card-subtitle">Cada vez que alguém carrega em Encomendar no site (ou no QR do stand). A mensagem chega-te ao WhatsApp com o mesmo código.</p>
+            <p class="card-subtitle">1) Chega a mensagem com o código ao WhatsApp → <b>Confirmar</b>. 2) <b>Pedir sinal</b> de 50% por MB Way. 3) Quando o dinheiro entrar → <b>Sinal recebido</b> e podes imprimir. As que nunca chegam ao WhatsApp ficam cinzentas ao fim de 48 horas.</p>
             <div id="lista-encomendas">A carregar...</div>
         </div>
 
@@ -153,44 +153,96 @@
         }
 
         let todasEncomendas = [];
+        const MBWAY = "911 780 404";
+        const ESTADOS_ENC = {
+            por_confirmar: { label: "Por confirmar", cls: "estado-novo" },
+            confirmada: { label: "Falta sinal", cls: "estado-analise" },
+            sinal_pago: { label: "Sinal pago", cls: "estado-concluido" },
+            cancelada: { label: "Cancelada", cls: "estado-respondido" }
+        };
+        const eurFmt = n => Number(n || 0).toFixed(2).replace(".", ",") + " €";
 
         async function carregarEncomendas() {
             const { data, error } = await adminSupabase
                 .from("encomendas_site")
-                .select("id, created_at, codigo, origem, peca_nome, quantidade, total, link, notion_page, cliente_nome, cliente_contacto")
+                .select("id, created_at, codigo, origem, peca_nome, quantidade, total, link, notion_page, cliente_nome, cliente_contacto, estado, sinal_valor, sinal_pago_em")
                 .order("created_at", { ascending: false })
                 .limit(50);
             const caixa = document.getElementById("lista-encomendas");
             if (error) { caixa.innerHTML = "<div class='field-note'>Erro a carregar as encomendas.</div>"; return; }
             todasEncomendas = data || [];
             renderStats();
+            renderEncomendas();
+        }
+
+        function renderEncomendas() {
+            const caixa = document.getElementById("lista-encomendas");
             if (!todasEncomendas.length) { caixa.innerHTML = "<div class='field-note'>Ainda não há encomendas pelo botão.</div>"; return; }
             caixa.innerHTML = todasEncomendas.map(e => {
+                const est = ESTADOS_ENC[e.estado] || ESTADOS_ENC.por_confirmar;
                 const dataFmt = e.created_at ? new Date(e.created_at).toLocaleString("pt-PT") : "";
-                const total = Number(e.total || 0).toFixed(2).replace(".", ",") + " €";
                 const link = /^https:\/\/ds3dprint\.com\//.test(e.link || "") ? e.link : "";
                 const notion = /^https:\/\/(app\.)?notion\.(so|com)\//.test(e.notion_page || "") ? e.notion_page : "";
+                const num = numeroWhatsapp(e.cliente_contacto);
+                const primeiro = String(e.cliente_nome || "").split(" ")[0];
+                const velha = e.estado === "por_confirmar" && Date.now() - new Date(e.created_at).getTime() > 48 * 3600 * 1000;
+                const sinal = e.sinal_valor != null ? Number(e.sinal_valor) : Math.ceil(Number(e.total || 0) * 0.5);
+                const falar = num ? `<a class="mini-btn btn-destaque-off" href="https://wa.me/${num}?text=${encodeURIComponent(`Olá ${primeiro}! Daqui é o Diogo da DS 3D PRINT. Vi a tua encomenda no site: ${e.peca_nome} (código ${e.codigo}). Queres avançar?`)}" target="_blank" rel="noopener" style="text-decoration:none;"><i class="fab fa-whatsapp"></i> Falar com o cliente</a>` : "";
+                let acoes = "";
+                if (e.estado === "por_confirmar") {
+                    acoes = `<button class="mini-btn btn-edit" onclick="mudarEstadoEncomenda('${e.id}', 'confirmada')"><i class="fas fa-check"></i> Confirmar (mensagem chegou)</button>`;
+                } else if (e.estado === "confirmada") {
+                    acoes = (num ? `<button class="mini-btn btn-edit" onclick="pedirSinal('${e.id}')"><i class="fas fa-euro-sign"></i> Pedir sinal ${eurFmt(sinal)}</button>` : "")
+                        + `<button class="mini-btn btn-edit" onclick="mudarEstadoEncomenda('${e.id}', 'sinal_pago')"><i class="fas fa-circle-check"></i> Sinal recebido</button>`;
+                } else if (e.estado === "sinal_pago") {
+                    acoes = `<span class="pedido-data"><i class="fas fa-circle-check"></i> Sinal de ${eurFmt(sinal)} recebido${e.sinal_pago_em ? " a " + new Date(e.sinal_pago_em).toLocaleDateString("pt-PT") : ""}. Podes imprimir.</span>`;
+                }
+                const cancelar = ["por_confirmar", "confirmada"].includes(e.estado)
+                    ? `<button class="mini-btn btn-del" onclick="mudarEstadoEncomenda('${e.id}', 'cancelada')">Cancelar</button>` : "";
                 return `
-                <div class="pedido-card">
+                <div class="pedido-card" style="${velha || e.estado === "cancelada" ? "opacity:.5" : ""}">
                     <div class="pedido-head">
                         <div>
                             <span class="pedido-nome">${esc(e.peca_nome || "Artigo")}</span>
-                            <span class="estado-badge ${e.origem === "stand" ? "estado-analise" : "estado-novo"}" style="margin-left:10px;">${e.origem === "stand" ? "Stand" : "Site"}</span>
+                            <span class="estado-badge ${est.cls}" style="margin-left:10px;">${est.label}</span>
+                            <span class="estado-badge estado-respondido" style="margin-left:6px;">${e.origem === "stand" ? "Stand" : "Site"}</span>
                         </div>
                         <span class="pedido-data">${dataFmt}</span>
                     </div>
                     <div class="pedido-meta">
                         ${e.cliente_nome || e.cliente_contacto ? `<i class="fas fa-user"></i> ${esc(e.cliente_nome || "")} ${e.cliente_contacto ? `&nbsp;<i class="fas fa-phone-alt"></i> ${esc(e.cliente_contacto)}` : ""} &nbsp;·&nbsp; ` : `<span style="opacity:.6">Sem contacto (encomenda antiga)</span> &nbsp;·&nbsp; `}
                         <i class="fas fa-hashtag"></i> Código <strong>${esc(e.codigo)}</strong>
-                        &nbsp;·&nbsp; Qtd: ${esc(e.quantidade)} &nbsp;·&nbsp; ${total}
+                        &nbsp;·&nbsp; Qtd: ${esc(e.quantidade)} &nbsp;·&nbsp; ${eurFmt(e.total)} &nbsp;·&nbsp; sinal ${eurFmt(sinal)}
                     </div>
+                    ${velha ? `<div class="field-note">Mais de 48 horas sem mensagem no WhatsApp: provavelmente não é a sério.</div>` : ""}
                     <div class="pedido-actions">
-                        ${numeroWhatsapp(e.cliente_contacto) ? `<a class="mini-btn btn-edit" href="https://wa.me/${numeroWhatsapp(e.cliente_contacto)}?text=${encodeURIComponent(`Olá ${String(e.cliente_nome || "").split(" ")[0]}! Daqui é o Diogo da DS 3D PRINT. Vi a tua encomenda no site: ${e.peca_nome} (código ${e.codigo}). Queres avançar?`)}" target="_blank" rel="noopener" style="text-decoration:none;"><i class="fab fa-whatsapp"></i> Falar com o cliente</a>` : ""}
+                        ${acoes}
+                        ${e.estado !== "cancelada" ? falar : ""}
                         ${link ? `<a class="mini-btn btn-destaque-off" href="${esc(link)}" target="_blank" rel="noopener" style="text-decoration:none;"><i class="fas fa-eye"></i> Ver artigo</a>` : ""}
-                        ${notion ? `<a class="mini-btn btn-destaque-off" href="${esc(notion)}" target="_blank" rel="noopener" style="text-decoration:none;"><i class="fas fa-book"></i> Abrir no Notion</a>` : ""}
+                        ${notion ? `<a class="mini-btn btn-destaque-off" href="${esc(notion)}" target="_blank" rel="noopener" style="text-decoration:none;"><i class="fas fa-book"></i> Notion</a>` : ""}
+                        ${cancelar}
                     </div>
                 </div>`;
             }).join("");
+        }
+
+        async function mudarEstadoEncomenda(id, estado) {
+            if (estado === "cancelada" && !confirm("Cancelar esta encomenda?")) return;
+            const agora = new Date().toISOString();
+            const extra = estado === "confirmada" ? { confirmada_em: agora } : estado === "sinal_pago" ? { sinal_pago_em: agora } : {};
+            const { error } = await adminSupabase.from("encomendas_site").update({ estado, ...extra }).eq("id", id);
+            if (error) { alert("Erro ao atualizar a encomenda."); return; }
+            await carregarEncomendas();
+        }
+
+        function pedirSinal(id) {
+            const e = todasEncomendas.find(x => String(x.id) === String(id));
+            const num = e && numeroWhatsapp(e.cliente_contacto);
+            if (!num) return;
+            const sinal = e.sinal_valor != null ? Number(e.sinal_valor) : Math.ceil(Number(e.total || 0) * 0.5);
+            const primeiro = String(e.cliente_nome || "").split(" ")[0];
+            const msg = `Olá ${primeiro}! A tua encomenda está confirmada 🙌\n\n🛠️ ${e.peca_nome}\n🔢 Qtd: ${e.quantidade}\n💰 Total: ${eurFmt(e.total)}\n\nPara começarmos, pedimos um sinal de 50%: *${eurFmt(sinal)}* por MB Way para o *${MBWAY}* (DS 3D PRINT).\nNa descrição do MB Way escreve o código *${e.codigo}*.\n\nO restante (${eurFmt(Number(e.total || 0) - sinal)}) pagas na entrega. Obrigado!\nDiogo, DS 3D PRINT`;
+            window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
         }
 
         function renderStats() {
@@ -200,7 +252,8 @@
                 <div class="stat-box"><span>Total</span><strong>${todosPedidos.length}</strong></div>
                 <div class="stat-box"><span>Novos</span><strong>${novos}</strong></div>
                 <div class="stat-box"><span>Em Analise</span><strong>${analise}</strong></div>
-                <div class="stat-box"><span>Encomendas (botão)</span><strong>${todasEncomendas.length}</strong></div>
+                <div class="stat-box"><span>Encomendas por confirmar</span><strong>${todasEncomendas.filter(e => e.estado === "por_confirmar").length}</strong></div>
+                <div class="stat-box"><span>À espera do sinal</span><strong>${todasEncomendas.filter(e => e.estado === "confirmada").length}</strong></div>
             `;
         }
 
