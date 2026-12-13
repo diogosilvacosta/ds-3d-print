@@ -57,6 +57,28 @@
           "value": "public, max-age=3600, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/app/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/app/"
+        }
+      ]
+    },
+    {
+      "source": "/app/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "redirects": [
@@ -68,6 +90,11 @@
     {
       "source": "/natal/",
       "destination": "/?origem=stand#catalogo",
+      "permanent": false
+    },
+    {
+      "source": "/app",
+      "destination": "/app/",
       "permanent": false
     }
   ]
