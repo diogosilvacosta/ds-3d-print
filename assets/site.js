@@ -264,15 +264,75 @@ function encomendar(pecaId, qtyInputId) {
     const input = document.getElementById(qtyInputId);
     const qty = limitarQtd(input && input.value);
     if (input) input.value = qty;
+    pedirContacto(p, qty);
+}
+
+// Antes de abrir o WhatsApp pedimos nome e telemovel: se a pessoa nao chegar a
+// enviar a mensagem, o contacto fica guardado e a encomenda nao se perde.
+function pedirContacto(p, qty) {
+    let dlg = document.getElementById('dlg-contacto');
+    if (!dlg) {
+        dlg = document.createElement('div');
+        dlg.id = 'dlg-contacto';
+        dlg.className = 'dlg-contacto';
+        dlg.setAttribute('role', 'dialog');
+        dlg.setAttribute('aria-modal', 'true');
+        dlg.setAttribute('aria-labelledby', 'dc-titulo');
+        dlg.innerHTML = `
+            <div class="dc-fundo" data-fechar></div>
+            <form class="dc-caixa" novalidate>
+                <button type="button" class="dc-fechar" data-fechar aria-label="Fechar">×</button>
+                <h3 id="dc-titulo">Quase feito</h3>
+                <p class="dc-artigo" id="dc-artigo"></p>
+                <label>O teu nome<input type="text" id="dc-nome" autocomplete="name" maxlength="80" required></label>
+                <label>Telemóvel<input type="tel" id="dc-tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="9XX XXX XXX" required></label>
+                <p class="dc-erro" id="dc-erro" role="alert"></p>
+                <button type="submit" class="btn-order dc-enviar"><i class="fab fa-whatsapp"></i> Continuar no WhatsApp</button>
+                <p class="dc-nota">Usamos o contacto só para falar contigo sobre esta encomenda.</p>
+            </form>`;
+        document.body.appendChild(dlg);
+        dlg.addEventListener('click', e => { if (e.target.closest('[data-fechar]')) fecharContacto(); });
+        dlg.addEventListener('keydown', e => { if (e.key === 'Escape') fecharContacto(); });
+    }
+    let guardado = {};
+    try { guardado = JSON.parse(localStorage.getItem('ds_cliente') || '{}'); } catch (e) {}
+    dlg.querySelector('#dc-nome').value = guardado.nome || '';
+    dlg.querySelector('#dc-tel').value = guardado.tel || '';
+    dlg.querySelector('#dc-erro').textContent = '';
+    dlg.querySelector('#dc-artigo').textContent = `${p.nome_peca} · ${qty} un. · ${euro(qty * (Number(p.preco_sugerido) || 0))}`;
+    dlg.querySelector('form').onsubmit = e => {
+        e.preventDefault();
+        const nome = dlg.querySelector('#dc-nome').value.trim();
+        const tel = dlg.querySelector('#dc-tel').value.trim();
+        const digitos = tel.replace(/\D/g, '');
+        if (nome.length < 2) { dlg.querySelector('#dc-erro').textContent = 'Escreve o teu nome.'; dlg.querySelector('#dc-nome').focus(); return; }
+        if (digitos.length < 9 || digitos.length > 15) { dlg.querySelector('#dc-erro').textContent = 'Escreve um telemóvel válido (9 dígitos).'; dlg.querySelector('#dc-tel').focus(); return; }
+        try { localStorage.setItem('ds_cliente', JSON.stringify({ nome, tel })); } catch (err) {}
+        fecharContacto();
+        abrirWhatsappEncomenda(p, qty, nome, tel);
+    };
+    dlg.hidden = false;
+    document.body.classList.add('dc-aberto');
+    setTimeout(() => dlg.querySelector(guardado.nome ? '.dc-enviar' : '#dc-nome').focus(), 50);
+}
+
+function fecharContacto() {
+    const dlg = document.getElementById('dlg-contacto');
+    if (dlg) dlg.hidden = true;
+    document.body.classList.remove('dc-aberto');
+}
+
+function abrirWhatsappEncomenda(p, qty, nome, tel) {
     const preco = Number(p.preco_sugerido) || 0;
     const codigo = novoCodigo();
     const link = `https://ds3dprint.com/#produto-${p.id}`;
     const stand = noStand();
     const msg = stand
-        ? `Olá! Estou no vosso stand do Mercado de Natal e quero encomendar:\n\n🛠️ *${p.nome_peca}*\n🔢 Qtd: ${qty}\n💰 Total: ${euro(qty * preco)}\n🔗 ${link}\n\n📍 Levanto: no stand / em casa (apaga o que não interessa)\n\n(código ${codigo})`
-        : `Olá! Quero encomendar:\n\n🛠️ *${p.nome_peca}*\n🔢 Qtd: ${qty}\n💰 Total: ${euro(qty * preco)}\n🔗 ${link}\n\n(código ${codigo})`;
+        ? `Olá! Sou ${nome}, estou no vosso stand do Mercado de Natal e quero encomendar:\n\n🛠️ *${p.nome_peca}*\n🔢 Qtd: ${qty}\n💰 Total: ${euro(qty * preco)}\n🔗 ${link}\n\n📍 Levanto: no stand / em casa (apaga o que não interessa)\n\n(código ${codigo})`
+        : `Olá! Sou ${nome} e quero encomendar:\n\n🛠️ *${p.nome_peca}*\n🔢 Qtd: ${qty}\n💰 Total: ${euro(qty * preco)}\n🔗 ${link}\n\n(código ${codigo})`;
+    // registar primeiro (guarda o contacto) e abrir o WhatsApp no mesmo clique
+    registarEncomenda(p.id, qty, codigo, stand ? 'stand' : 'site', nome, tel);
     window.open(waLink(msg), '_blank', 'noopener');
-    registarEncomenda(p.id, qty, codigo, stand ? 'stand' : 'site');
 }
 
 // codigo curto para ligar a mensagem do WhatsApp ao registo da encomenda (sem 0/O/1/I para nao confundir)
@@ -284,9 +344,9 @@ function novoCodigo() {
 }
 
 // guarda a encomenda no sistema (cria o cartao no Notion e avisa no Telegram); nunca bloqueia o cliente
-function registarEncomenda(pecaId, quantidade, codigo, origem) {
+function registarEncomenda(pecaId, quantidade, codigo, origem, nome, tel) {
     if (!_supabase) return;
-    _supabase.from('encomendas_site').insert({ peca_id: pecaId, quantidade, codigo, origem: origem || 'site' })
+    _supabase.from('encomendas_site').insert({ peca_id: pecaId, quantidade, codigo, origem: origem || 'site', cliente_nome: nome || null, cliente_contacto: tel || null })
         .then(({ error }) => { if (error) console.warn('Registo da encomenda falhou', error.message); });
 }
 

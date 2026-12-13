@@ -157,7 +157,7 @@
         async function carregarEncomendas() {
             const { data, error } = await adminSupabase
                 .from("encomendas_site")
-                .select("id, created_at, codigo, origem, peca_nome, quantidade, total, link, notion_page")
+                .select("id, created_at, codigo, origem, peca_nome, quantidade, total, link, notion_page, cliente_nome, cliente_contacto")
                 .order("created_at", { ascending: false })
                 .limit(50);
             const caixa = document.getElementById("lista-encomendas");
@@ -180,10 +180,12 @@
                         <span class="pedido-data">${dataFmt}</span>
                     </div>
                     <div class="pedido-meta">
+                        ${e.cliente_nome || e.cliente_contacto ? `<i class="fas fa-user"></i> ${esc(e.cliente_nome || "")} ${e.cliente_contacto ? `&nbsp;<i class="fas fa-phone-alt"></i> ${esc(e.cliente_contacto)}` : ""} &nbsp;·&nbsp; ` : `<span style="opacity:.6">Sem contacto (encomenda antiga)</span> &nbsp;·&nbsp; `}
                         <i class="fas fa-hashtag"></i> Código <strong>${esc(e.codigo)}</strong>
                         &nbsp;·&nbsp; Qtd: ${esc(e.quantidade)} &nbsp;·&nbsp; ${total}
                     </div>
                     <div class="pedido-actions">
+                        ${numeroWhatsapp(e.cliente_contacto) ? `<a class="mini-btn btn-edit" href="https://wa.me/${numeroWhatsapp(e.cliente_contacto)}?text=${encodeURIComponent(`Olá ${String(e.cliente_nome || "").split(" ")[0]}! Daqui é o Diogo da DS 3D PRINT. Vi a tua encomenda no site: ${e.peca_nome} (código ${e.codigo}). Queres avançar?`)}" target="_blank" rel="noopener" style="text-decoration:none;"><i class="fab fa-whatsapp"></i> Falar com o cliente</a>` : ""}
                         ${link ? `<a class="mini-btn btn-destaque-off" href="${esc(link)}" target="_blank" rel="noopener" style="text-decoration:none;"><i class="fas fa-eye"></i> Ver artigo</a>` : ""}
                         ${notion ? `<a class="mini-btn btn-destaque-off" href="${esc(notion)}" target="_blank" rel="noopener" style="text-decoration:none;"><i class="fas fa-book"></i> Abrir no Notion</a>` : ""}
                     </div>

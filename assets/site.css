@@ -725,3 +725,28 @@ body.modal-aberto { overflow: hidden; }
 }
 .faixa-stand button:hover, .faixa-stand button:focus-visible { color: var(--text); }
 @media (max-width: 600px) { .faixa-stand { margin: 20px 12px 0; font-size: 0.88rem; } }
+
+/* ─── CONTACTO ANTES DO WHATSAPP ─── */
+.dlg-contacto { position: fixed; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.dlg-contacto[hidden] { display: none; }
+.dc-fundo { position: absolute; inset: 0; background: rgba(0,0,0,0.78); backdrop-filter: blur(6px); animation: pmFade 0.2s ease; }
+.dc-caixa {
+    position: relative; width: min(420px, 100%); background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 30px 26px 22px; display: flex; flex-direction: column; gap: 14px;
+    animation: pmEntrar 0.25s cubic-bezier(.2,.7,.2,1);
+}
+.dc-caixa h3 { font-family: var(--font-display); font-size: 2rem; letter-spacing: 1px; line-height: 1; }
+.dc-artigo { color: var(--gold); font-size: 0.92rem; margin-top: -6px; }
+.dc-caixa label { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+.dc-caixa input {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius);
+    color: var(--text); font: inherit; font-size: 1rem; padding: 12px 14px;
+}
+.dc-caixa input:focus { outline: 2px solid var(--red); outline-offset: 1px; border-color: transparent; }
+.dc-erro { color: #ff6b5f; font-size: 0.85rem; min-height: 1em; margin: -4px 0 -6px; }
+.dc-erro:empty { display: none; }
+.dc-enviar { width: 100%; justify-content: center; padding: 14px; font-size: 1rem; }
+.dc-nota { color: var(--muted); font-size: 0.75rem; text-align: center; }
+.dc-fechar { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 1.5rem; cursor: pointer; }
+.dc-fechar:hover, .dc-fechar:focus-visible { color: var(--text); background: var(--surface2); }
+body.dc-aberto { overflow: hidden; }
