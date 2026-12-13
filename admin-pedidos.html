@@ -65,12 +65,18 @@
         <div class="admin-header">
             <div>
                 <h2>Pedidos Recebidos</h2>
-                <p class="card-subtitle">Os mais recentes aparecem primeiro. Muda o estado para organizares o trabalho.</p>
+                <p class="card-subtitle">Encomendas pelo botão do site e pedidos de orçamento do formulário. Os mais recentes aparecem primeiro.</p>
             </div>
             <button onclick="logout()" class="mini-btn btn-secondary">Sair</button>
         </div>
 
         <div id="stats-pedidos" class="stats-grid" style="margin-bottom: 18px;"></div>
+
+        <div class="admin-card encomendas-card">
+            <h3><i class="fab fa-whatsapp"></i> Encomendas pelo botão "Encomendar"</h3>
+            <p class="card-subtitle">Cada vez que alguém carrega em Encomendar no site (ou no QR do stand). A mensagem chega-te ao WhatsApp com o mesmo código.</p>
+            <div id="lista-encomendas">A carregar...</div>
+        </div>
 
         <div class="admin-card opiniao-card">
             <h3><i class="fab fa-google"></i> Pedir opinião no Google</h3>
@@ -96,7 +102,8 @@
     </div>
 
     <style>
-        .opiniao-card { margin-bottom: 18px; }
+        .opiniao-card, .encomendas-card { margin-bottom: 18px; }
+        .encomendas-card h3 { margin: 0 0 6px; }
         .opiniao-card h3 { margin: 0 0 6px; }
         .opiniao-linha { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
         .opiniao-linha input { flex: 1 1 180px; min-width: 0; }
@@ -145,6 +152,45 @@
             renderPedidos();
         }
 
+        let todasEncomendas = [];
+
+        async function carregarEncomendas() {
+            const { data, error } = await adminSupabase
+                .from("encomendas_site")
+                .select("id, created_at, codigo, origem, peca_nome, quantidade, total, link, notion_page")
+                .order("created_at", { ascending: false })
+                .limit(50);
+            const caixa = document.getElementById("lista-encomendas");
+            if (error) { caixa.innerHTML = "<div class='field-note'>Erro a carregar as encomendas.</div>"; return; }
+            todasEncomendas = data || [];
+            renderStats();
+            if (!todasEncomendas.length) { caixa.innerHTML = "<div class='field-note'>Ainda não há encomendas pelo botão.</div>"; return; }
+            caixa.innerHTML = todasEncomendas.map(e => {
+                const dataFmt = e.created_at ? new Date(e.created_at).toLocaleString("pt-PT") : "";
+                const total = Number(e.total || 0).toFixed(2).replace(".", ",") + " €";
+                const link = /^https:\/\/ds3dprint\.com\//.test(e.link || "") ? e.link : "";
+                const notion = /^https:\/\/(app\.)?notion\.(so|com)\//.test(e.notion_page || "") ? e.notion_page : "";
+                return `
+                <div class="pedido-card">
+                    <div class="pedido-head">
+                        <div>
+                            <span class="pedido-nome">${esc(e.peca_nome || "Artigo")}</span>
+                            <span class="estado-badge ${e.origem === "stand" ? "estado-analise" : "estado-novo"}" style="margin-left:10px;">${e.origem === "stand" ? "Stand" : "Site"}</span>
+                        </div>
+                        <span class="pedido-data">${dataFmt}</span>
+                    </div>
+                    <div class="pedido-meta">
+                        <i class="fas fa-hashtag"></i> Código <strong>${esc(e.codigo)}</strong>
+                        &nbsp;·&nbsp; Qtd: ${esc(e.quantidade)} &nbsp;·&nbsp; ${total}
+                    </div>
+                    <div class="pedido-actions">
+                        ${link ? `<a class="mini-btn btn-destaque-off" href="${esc(link)}" target="_blank" rel="noopener" style="text-decoration:none;"><i class="fas fa-eye"></i> Ver artigo</a>` : ""}
+                        ${notion ? `<a class="mini-btn btn-destaque-off" href="${esc(notion)}" target="_blank" rel="noopener" style="text-decoration:none;"><i class="fas fa-book"></i> Abrir no Notion</a>` : ""}
+                    </div>
+                </div>`;
+            }).join("");
+        }
+
         function renderStats() {
             const novos = todosPedidos.filter(p => (p.estado || "novo") === "novo").length;
             const analise = todosPedidos.filter(p => p.estado === "analise").length;
@@ -152,6 +198,7 @@
                 <div class="stat-box"><span>Total</span><strong>${todosPedidos.length}</strong></div>
                 <div class="stat-box"><span>Novos</span><strong>${novos}</strong></div>
                 <div class="stat-box"><span>Em Analise</span><strong>${analise}</strong></div>
+                <div class="stat-box"><span>Encomendas (botão)</span><strong>${todasEncomendas.length}</strong></div>
             `;
         }
 
@@ -274,7 +321,7 @@
             await carregarPedidos();
         }
 
-        setupAdminPage(carregarPedidos);
+        setupAdminPage(() => { carregarPedidos(); carregarEncomendas(); });
     </script>
 </body>
 </html>
