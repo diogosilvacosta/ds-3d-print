@@ -24,4 +24,52 @@
         <changefreq>yearly</changefreq>
         <priority>0.2</priority>
     </url>
+    <url>
+        <loc>https://ds3dprint.com/criar/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://ds3dprint.com/empresas/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://ds3dprint.com/letreiros/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://ds3dprint.com/placas-de-porta/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://ds3dprint.com/topos-de-bolo/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://ds3dprint.com/bases-funko/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://ds3dprint.com/impressao-3d-famalicao/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://ds3dprint.com/brindes-personalizados-braga/</loc>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
 </urlset>

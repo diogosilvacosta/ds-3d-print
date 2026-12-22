@@ -325,7 +325,7 @@ function toGLB(parts) { // parts: [{mesh:{pos,nor,idx}, hex, rough, metal}] em m
     const idx = new Uint32Array(pt.mesh.idx);
     const pv = push(pos, 34962), nv = push(nor, 34962), iv = push(idx, 34963);
     accs.push({ bufferView: pv, componentType: 5126, count: n, type: 'VEC3', min: mn, max: mx }, { bufferView: nv, componentType: 5126, count: n, type: 'VEC3' }, { bufferView: iv, componentType: 5125, count: idx.length, type: 'SCALAR' });
-    mats.push({ name: pt.nome || 'parte' + k, pbrMetallicRoughness: { baseColorFactor: [...hexLin(pt.hex), 1], metallicFactor: pt.metal || 0, roughnessFactor: pt.rough ?? 0.6 } });
+    mats.push({ name: pt.nome || 'parte' + k, pbrMetallicRoughness: { baseColorFactor: [...hexLin(pt.hex), 1], metallicFactor: pt.metal || 0, roughnessFactor: pt.rough ?? 0.6 }, ...(pt.luz ? { emissiveFactor: hexLin(pt.hex) } : {}) });
     prims.push({ attributes: { POSITION: 3 * k, NORMAL: 3 * k + 1 }, indices: 3 * k + 2, material: k });
   });
   const gltf = { asset: { version: '2.0', generator: 'DS 3D PRINT' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives: prims }], materials: mats, buffers: [{ byteLength: off }], bufferViews: views, accessors: accs };
@@ -468,3 +468,6 @@ export function stlDe(mesh, nome = 'DS 3D PRINT') {
   }
   return out;
 }
+
+// peças de construção usadas pelos outros configuradores (/assets/pecas.js)
+export { edt, contours, simplify, shapesFrom, polyArea, extrude, toGLB, to3MF, zipStore };

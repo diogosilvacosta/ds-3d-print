@@ -82,8 +82,8 @@ button:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-
 </head>
 <body>
 <header>
-  <a class="brand" href="https://ds3dprint.com" target="_blank" rel="noopener"><img src="/ver/logo-dark.png" alt="" draggable="false">DS <b>3D</b> PRINT</a>
-  <span class="tag">Personalizador</span>
+  <a class="brand" href="/"><img src="/ver/logo-dark.png" alt="" draggable="false">DS <b>3D</b> PRINT</a>
+  <a class="tag" href="/criar/" style="text-decoration:none">Criar outra peça</a>
 </header>
 
 <main>
@@ -303,13 +303,13 @@ $('form').addEventListener('submit', async (e) => {
   $('enviar').disabled = true; $('estado').classList.remove('erro'); $('estado').textContent = 'A enviar o pedido…';
   const desc = resumo() + (($('obs').value.trim()) ? `\n\nNotas: ${$('obs').value.trim()}` : '') + `\n\nVer/alterar: ${linkConfig()}`;
   try {
-    const dia = new Date().toISOString().slice(0, 10);
-    const path = `personalizados/${dia}-${crypto.randomUUID()}.3mf`;
+    // as regras do Supabase só aceitam este formato de nome: pedidos/ped_<numeros>_<letras>.3mf
+    const path = `pedidos/ped_${Date.now()}_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}.3mf`;
     const mf = tresMFDe(ultimo.r, `${ultimo.tipo} ${ultimo.texto}`, `Base (${st.corBase})`, `Letras (${st.corTexto})`);
     const up = await fetch(`${SB_URL}/storage/v1/object/orcamentos/${path}`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/octet-stream', 'x-upsert': 'false' }, body: mf });
     if (!up.ok) throw new Error('upload ' + up.status);
     const ins = await fetch(`${SB_URL}/rest/v1/pedidos_orcamento`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify({ nome, contacto: tel, material: `PLA · base ${st.corBase} / letras ${st.corTexto}`, quantidade: +$('qtd').value || 1, descricao: desc, ficheiro_path: path }) });
+      body: JSON.stringify({ nome, contacto: tel, material: `PLA · ${st.corBase} / ${st.corTexto}`.slice(0, 40), quantidade: +$('qtd').value || 1, descricao: desc, ficheiro_path: path }) });
     if (!ins.ok) throw new Error('pedido ' + ins.status);
     $('encomenda').hidden = true; $('sucesso').hidden = false;
     $('sucessoTxt').textContent = `Obrigado, ${nome.split(' ')[0]}! Vamos responder-te em breve com o preço e o prazo.`;

@@ -181,6 +181,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="/assets/site.css?v=20261213120612">
+    <link rel="stylesheet" href="/assets/criar.css?v=20261222">
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -196,10 +197,9 @@
     <div class="nav-links">
         <a href="#catalogo">Catálogo</a>
         <a href="#orcamento">Orçamento</a>
-        <a href="/personalizar/">Porta-chaves</a>
+        <a href="/criar/">Criar em 3D</a>
+        <a href="/empresas/">Empresas</a>
         <a href="#instagram">Instagram</a>
-        <a href="#como-funciona">Como Funciona</a>
-        <a href="#materiais">Materiais</a>
         <a href="#faq">FAQ</a>
         <a href="#contacto">Contacto</a>
         <a href="https://wa.me/351911780404" class="nav-cta" target="_blank"><i class="fab fa-whatsapp"></i> Encomendar</a>
@@ -213,7 +213,8 @@
 <div class="mobile-menu" id="mobile-menu">
     <a href="#catalogo" onclick="closeMenu()">🛒 Catálogo</a>
     <a href="#orcamento" onclick="closeMenu()">📐 Pedir Orçamento</a>
-    <a href="/personalizar/">🔑 Cria o teu porta-chaves</a>
+    <a href="/criar/">🧊 Criar em 3D</a>
+    <a href="/empresas/">💼 Brindes para empresas</a>
     <a href="#instagram" onclick="closeMenu()">🎬 Instagram</a>
     <a href="#como-funciona" onclick="closeMenu()">⚙️ Como Funciona</a>
     <a href="#materiais" onclick="closeMenu()">🧵 Materiais</a>
@@ -249,17 +250,20 @@
 </section>
 </div>
 
-<!-- PERSONALIZADOR -->
-<section class="promo-personalizar reveal" aria-label="Personalizador de porta-chaves">
-    <a href="/personalizar/" class="promo-card">
-        <div class="promo-icon"><i class="fas fa-key"></i></div>
-        <div class="promo-texto">
-            <span class="promo-tag">Novo · Experimenta já</span>
-            <h2>Cria o teu porta-chaves</h2>
-            <p>Escreve o nome, escolhe a letra e as cores e vê-o em 3D, em tamanho real, antes de encomendar.</p>
-        </div>
-        <span class="promo-cta">Começar <i class="fas fa-arrow-right"></i></span>
-    </a>
+<!-- CONFIGURADORES -->
+<section class="section" id="criar" aria-labelledby="criar-titulo">
+    <div class="section-header reveal">
+        <h2 class="section-title" id="criar-titulo">CRIA E VÊ EM TUA CASA</h2>
+        <p class="section-sub">Personaliza a peça, vê-a em 3D e, no telemóvel, em tamanho real antes de encomendar.</p>
+    </div>
+    <div class="reveal"><div class="criar-lista">
+      <a href="/personalizar/"><strong>Porta-chaves e ímanes</strong><span>Nome, letra e cores à tua escolha.</span><i class="fas fa-key" aria-hidden="true"></i></a>
+      <a href="/placas-de-porta/"><strong>Placas de porta</strong><span>Para o quarto, o escritório ou a loja.</span><i class="fas fa-door-open" aria-hidden="true"></i></a>
+      <a href="/topos-de-bolo/"><strong>Topos de bolo</strong><span>Com o nome de quem faz anos.</span><i class="fas fa-cake-candles" aria-hidden="true"></i></a>
+      <a href="/letreiros/"><strong>Letreiros 3D</strong><span>De 20 cm a 1 metro, com ou sem luz.</span><i class="fas fa-lightbulb" aria-hidden="true"></i></a>
+      <a href="/bases-funko/"><strong>Bases para Funko Pop</strong><span>Com o nome em relevo à frente.</span><i class="fas fa-chess-pawn" aria-hidden="true"></i></a>
+      <a href="/empresas/"><strong>Brindes para empresas</strong><span>Vê o teu logótipo na peça.</span><i class="fas fa-briefcase" aria-hidden="true"></i></a>
+    </div></div>
 </section>
 
 <!-- SERVICOS -->
@@ -270,8 +274,8 @@
             <h2 class="section-title" id="servicos-titulo">IMPRESSÃO 3D PARA TUDO O QUE IMAGINARES</h2>
         </div>
         <div class="servicos-grid reveal">
-            <a class="servico" href="#orcamento"><i class="fas fa-briefcase"></i><h3>Brindes para empresas</h3><p>Brindes personalizados com o teu logótipo, para clientes, eventos e equipas.</p></a>
-            <a class="servico" href="#orcamento"><i class="fas fa-lightbulb"></i><h3>Letreiros 3D</h3><p>Letreiros e logótipos em relevo, com ou sem luz, para lojas, clínicas e escritórios.</p></a>
+            <a class="servico" href="/empresas/"><i class="fas fa-briefcase"></i><h3>Brindes para empresas</h3><p>Brindes personalizados com o teu logótipo, para clientes, eventos e equipas.</p></a>
+            <a class="servico" href="/letreiros/"><i class="fas fa-lightbulb"></i><h3>Letreiros 3D</h3><p>Letreiros e logótipos em relevo, com ou sem luz, para lojas, clínicas e escritórios.</p></a>
             <a class="servico" href="/personalizar/"><i class="fas fa-key"></i><h3>Porta-chaves com nome</h3><p>Escolhe o nome, a letra e as cores e vê o resultado em 3D antes de encomendar.</p></a>
             <a class="servico" href="#catalogo"><i class="fas fa-chess-knight"></i><h3>Figuras e decoração</h3><p>Figuras, vasos e peças decorativas, das pequenas até 1 metro de altura.</p></a>
             <a class="servico" href="#orcamento"><i class="fas fa-gear"></i><h3>Peças técnicas</h3><p>Peças de substituição, suportes e protótipos em PLA, PETG, TPU ou ABS.</p></a>
@@ -570,6 +574,11 @@
         <a href="https://wa.me/351911780404" target="_blank"><i class="fab fa-whatsapp"></i></a>
         <a href="https://www.instagram.com/ds_3dprint" target="_blank"><i class="fab fa-instagram"></i></a>
         <a href="tel:+351911780404"><i class="fas fa-phone-alt"></i></a>
+    </div>
+    <div class="footer-legal">
+        <a href="/impressao-3d-famalicao/">Impressão 3D em Famalicão</a>
+        <a href="/brindes-personalizados-braga/">Brindes personalizados em Braga</a>
+        <a href="/letreiros/">Letreiros 3D</a>
     </div>
     <div class="footer-legal">
         <a href="privacidade.html">Política de Privacidade</a>
